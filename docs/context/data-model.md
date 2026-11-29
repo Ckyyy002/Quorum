@@ -41,7 +41,7 @@ one position per user per period, attached to the right unit level.
 ### Department services (Should, `department-stories.md`)
 | Entity | Purpose |
 | --- | --- |
-| StudentVerification | Mahasiswa TC request: userId, nrp (unique), batch, status, reason, reviewedById |
+| StudentVerification (built, US-14) | Mahasiswa TC request, one row per request: userId, nrp, batchYear, status, reason?, decidedById?, decidedAt?; at most one PENDING/APPROVED per user and per NRP (partial unique indexes); approval copies nrp to User.nrp |
 | DevProgram, ProgramSession, ProgramRegistration | SRD programs, sessions, registrations, pass status |
 | Aspiration, AspirationUpdate | SW aspirations (authorId nullable when anonymous, trackingCode, hidden flag) and status responses |
 | Competition | RT competition posts (category, level, deadline, archivedAt) |
@@ -65,6 +65,7 @@ one position per user per period, attached to the right unit level.
 - `DocumentStatus`: DRAFT, IN_REVIEW, REVIEWED, APPROVED, AT_KAPRODI, SIGNED, ARCHIVED, REVISION.
 - `FundingSource`: PAGU_DEPARTEMEN, KAS_HMTC, MANDIRI.
 - `MeetingType`: BPH, KESEKJENAN, KABINET, DEPARTEMEN, BIRO, PROKER. `MeetingStatus`: SCHEDULED, CANCELLED, DONE.
+- `VerificationStatus`: PENDING, APPROVED, REJECTED, REVOKED (PENDING → APPROVED/REJECTED, APPROVED → REVOKED).
 
 ## Invariants
 Enforced by the database: partial unique indexes in raw migration SQL — `init` (one active period, one
@@ -111,3 +112,5 @@ kesekjenan; `dynamic_kesekjenan` adds one Sekjen Bidang per kesekjenan) — plus
 `status`, `departmentId`, `periodId`, `eventDate`, `createdAt` on list tables; StepDeadline(`dueDate`, `doneAt`)
 for the tracker. GIN trigram indexes (`pg_trgm`) on Proker.name, Proker.description and Document.title serve
 `?q=` substring search (migration `search_trigram`, ADR-0006).
+StudentVerification(`status`, `batchYear`) for the Admin list; partial unique `StudentVerification_live_user_key`
+and `_live_nrp_key` (migration `student_verification`).
