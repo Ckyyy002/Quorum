@@ -8,6 +8,7 @@ import { paginated, PaginationQueryDto, skipTake } from '../common/pagination';
 import { MembershipsService } from '../org/memberships.service';
 import { AVATAR_FILES } from '../upload/domain/upload-rules';
 import { UploadService } from '../upload/upload.service';
+import { type AccountProblem, deactivateProblem, reactivateProblem } from './domain/account-status';
 import type { UpdateMeDto } from './dto/update-me.dto';
 import { type PublicUser, UsersRepository } from './users.repository';
 
@@ -55,6 +56,22 @@ export class UsersService {
   async avatar(userId: string) {
     const user = await this.users.findById(userId);
     return this.uploads.open(user?.avatarFileId);
+  }
+
+  /** US-2.10: 404 unknown, 400 yourself, 409 already inactive. */
+  async deactivate(id: string, adminId: string): Promise<PublicUser> {
+    this.throwFor(deactivateProblem(adminId, await this.getProfile(id)));
+    return this.users.deactivate(id);
+  }
+
+  async reactivate(id: string): Promise<PublicUser> {
+    this.throwFor(reactivateProblem(await this.getProfile(id)));
+    return this.users.reactivate(id);
+  }
+
+  private throwFor(problem: AccountProblem | null): void {
+    if (problem === 'SELF') throw new BadRequestException('You cannot deactivate your own account');
+    if (problem === 'ALREADY') throw new ConflictException('The account already has this status');
   }
 
   async search(query: PaginationQueryDto) {
