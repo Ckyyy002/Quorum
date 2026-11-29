@@ -8,7 +8,7 @@ import type { Prisma } from '../src/generated/prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { setupApp } from '../src/setup-app';
 import { resetDatabase } from './database';
-import { createStructure, createUser, loginAs } from './factories';
+import { createStructure, createUser, loginAs, TEST_PASSWORD } from './factories';
 
 type Structure = Awaited<ReturnType<typeof createStructure>>;
 
@@ -286,6 +286,108 @@ describe('Organization structure and memberships (e2e)', () => {
     it('deletes an empty biro with 204', async () => {
       await http().delete(`/api/v1/biros/${org.kaderisasi.id}`).set(bearer(adminToken)).expect(204);
       expect(await prisma.biro.count()).toBe(0);
+    });
+  });
+
+  describe('deactivate and reactivate accounts (US-2.10)', () => {
+    const deactivate = (token: string, id: string) =>
+      http().post(`/api/v1/users/${id}/deactivate`).set(bearer(token));
+    const reactivate = (token: string, id: string) =>
+      http().post(`/api/v1/users/${id}/reactivate`).set(bearer(token));
+
+    it('deactivates a user: login 403, refresh revoked, memberships ended, proker needs PIC', async () => {
+      // Arrange: a PIC with an open task and a session
+      const user = await createUser(prisma);
+      const membership = await prisma.membership.create({
+        data: {
+          userId: user.id,
+          periodId: org.period.id,
+          position: 'STAFF',
+          departmentId: org.srd.id,
+        },
+      });
+      const proker = await prisma.proker.create({
+        data: {
+          departmentId: org.srd.id,
+          name: 'Bluecamp',
+          type: 'AGENDA_MENENGAH',
+          picMembershipId: membership.id,
+        },
+      });
+      const task = await prisma.task.create({
+        data: {
+          prokerId: proker.id,
+          source: 'PROKER',
+          title: 'Sewa tempat',
+          deadline: new Date('2026-12-20T00:00:00+07:00'),
+          assigneeMembershipId: membership.id,
+        },
+      });
+      const session = await loginAs(app, user);
+
+      // Act
+      const res = await deactivate(adminToken, user.id);
+
+      // Assert
+      expect(res.status).toBe(200);
+      expect((res.body as { deactivatedAt: string | null }).deactivatedAt).not.toBeNull();
+      expect(res.body).not.toHaveProperty('passwordHash');
+      const login = await http()
+        .post('/api/v1/auth/login')
+        .send({ email: user.email, password: TEST_PASSWORD });
+      expect(login.status).toBe(403);
+      await http().post('/api/v1/auth/refresh').set('Cookie', session.refreshCookie).expect(401);
+      const ended = await prisma.membership.findUniqueOrThrow({ where: { id: membership.id } });
+      expect(ended.endedAt).not.toBeNull();
+      expect(
+        (await prisma.proker.findUniqueOrThrow({ where: { id: proker.id } })).picMembershipId,
+      ).toBeNull();
+      expect(
+        (await prisma.task.findUniqueOrThrow({ where: { id: task.id } })).assigneeMembershipId,
+      ).toBeNull();
+    });
+
+    it('reactivates a user without restoring memberships', async () => {
+      const user = await createUser(prisma);
+      await prisma.membership.create({
+        data: {
+          userId: user.id,
+          periodId: org.period.id,
+          position: 'STAFF',
+          departmentId: org.srd.id,
+        },
+      });
+      await deactivate(adminToken, user.id).expect(200);
+
+      const res = await reactivate(adminToken, user.id);
+
+      expect(res.status).toBe(200);
+      expect((res.body as { deactivatedAt: string | null }).deactivatedAt).toBeNull();
+      await loginAs(app, user);
+      expect(await prisma.membership.count({ where: { userId: user.id, endedAt: null } })).toBe(0);
+    });
+
+    it('rejects deactivating yourself with 400', async () => {
+      const admin = await prisma.user.findFirstOrThrow({ where: { isAdmin: true } });
+
+      const res = await deactivate(adminToken, admin.id);
+
+      expect(res.status).toBe(400);
+      expect((res.body as ErrorBody).message).toMatch(/your own account/);
+    });
+
+    it('returns 404 for an unknown user, 409 for no change, 403 for a non-admin and 401 without a token', async () => {
+      const user = await createUser(prisma);
+      const ketua = await tokenFor({ position: 'KETUA' });
+      const unknown = '01936c2e-0000-7000-8000-000000000000';
+
+      await deactivate(adminToken, unknown).expect(404);
+      await reactivate(adminToken, user.id).expect(409);
+      await deactivate(adminToken, user.id).expect(200);
+      await deactivate(adminToken, user.id).expect(409);
+      await deactivate(ketua, user.id).expect(403);
+      await http().post(`/api/v1/users/${user.id}/deactivate`).expect(401);
+      await deactivate(adminToken, 'not-a-uuid').expect(400);
     });
   });
 

@@ -36,6 +36,7 @@ export function LoginPage() {
       setServerError(
         errorMessage(error, {
           401: 'Email atau password salah.',
+          403: 'Akun ini dinonaktifkan. Hubungi Admin untuk mengaktifkannya kembali.',
           429: 'Terlalu banyak percobaan gagal. Coba lagi dalam satu menit.',
         }),
       );

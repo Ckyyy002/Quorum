@@ -122,14 +122,15 @@ describe('Auth (e2e)', () => {
       expect((unknown.body as ErrorBody).message).toBe((wrong.body as ErrorBody).message);
     });
 
-    it('refuses to log in a deactivated user', async () => {
+    it('refuses to log in a deactivated user with 403 and a clear message (US-2.10)', async () => {
       const user = await createUser(prisma, { deactivatedAt: new Date() });
 
       const res = await http()
         .post('/api/v1/auth/login')
         .send({ email: user.email, password: TEST_PASSWORD });
 
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(403);
+      expect((res.body as ErrorBody).message).toMatch(/deactivated/);
     });
   });
 
