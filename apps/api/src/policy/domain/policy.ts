@@ -211,7 +211,7 @@ const RULES = {
   /** US-6.8, 8.5 AC3: invitees and the organizer; the Ketua and Sekjen Adm (meeting records) see all. */
   'meeting:view': (actor: Actor, scope: Scope) => {
     const m = actor.membership;
-    if (actor.isAdmin || m?.roleGroup === 'KETUA' || m?.roleGroup === 'SEKJEN_ADM') return true;
+    if (seesAllMeetings(actor)) return true;
     return (
       !!m && (m.id === scope.organizerMembershipId || !!scope.inviteeMembershipIds?.includes(m.id))
     );
@@ -242,6 +242,9 @@ const RULES = {
     actor.isAdmin || ['KETUA', 'SEKJEN_KEU'].includes(actor.membership?.roleGroup ?? ''),
 
   /** US-8.4: the document tracker is for the people who chase deadlines; rows are limited by `documentVisibility`. */
+  /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
+  'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,
+
   'tracker:view': (actor: Actor) =>
     actor.isAdmin ||
     ['KETUA', 'SEKJEN_BIDANG', 'SEKJEN_ADM', 'SEKJEN_KEU', 'DEPT_LEAD'].includes(
@@ -323,6 +326,12 @@ export interface DocumentVisibility {
 }
 
 /** `uncoveredKesekjenanIds`: kesekjenan no active holder of the actor's Sekjen Adm/Keu role covers. */
+/** US-8.5 AC3 (and US-6): the Ketua and Sekjen Adm see every meeting, not only the ones they are invited to. */
+export function seesAllMeetings(actor: Actor): boolean {
+  const group = actor.membership?.roleGroup;
+  return actor.isAdmin || group === 'KETUA' || group === 'SEKJEN_ADM';
+}
+
 export function documentVisibility(
   actor: Actor,
   uncoveredKesekjenanIds: readonly string[] = [],
