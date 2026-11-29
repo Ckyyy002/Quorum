@@ -1,6 +1,9 @@
+import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Pager } from '@/components/pager';
+import { Button } from '@/components/ui/button';
+import { downloadEvidence } from '@/features/evidence/evidence';
 import { ErrorText } from '@/features/org/org-forms';
 import { formatDay } from '@/features/proker/labels';
 import { FilterBar } from '@/features/search/filter-bar';
@@ -22,15 +25,42 @@ export function TrackerPage() {
   const [query, setQuery] = useState<TrackerQuery>({ page: 1 });
   const tracker = useTracker(query);
   const filter = (patch: Partial<TrackerQuery>) => setQuery((q) => ({ ...q, ...patch, page: 1 }));
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  /** US-8.4 AC1: the same filters as the table, every row (the API ignores the page). */
+  async function exportCsv() {
+    const params = new URLSearchParams(
+      Object.entries(query).filter(
+        (e): e is [string, string] => typeof e[1] === 'string' && e[1] !== '',
+      ),
+    );
+    setExporting(true);
+    setExportError(null);
+    try {
+      await downloadEvidence(`/tracker/export?${params.toString()}`, 'tracker.csv');
+    } catch {
+      setExportError('Gagal mengunduh CSV. Coba lagi.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <section className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Tracker proposal &amp; LPJ</h1>
-        <p className="text-muted-foreground">
-          Tahap dokumen tiap proker dan tenggat terdekat, diurutkan dari yang paling mendesak.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Tracker proposal &amp; LPJ</h1>
+          <p className="text-muted-foreground">
+            Tahap dokumen tiap proker dan tenggat terdekat, diurutkan dari yang paling mendesak.
+          </p>
+        </div>
+        <Button variant="outline" disabled={exporting} onClick={() => void exportCsv()}>
+          <Download />
+          Unduh CSV
+        </Button>
       </div>
+      <ErrorText>{exportError}</ErrorText>
 
       <FilterBar
         search={{
