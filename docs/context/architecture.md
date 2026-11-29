@@ -93,13 +93,15 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 
 - `GET /api/v1/health` — public — liveness check
 - `POST /api/v1/auth/register` — public — create a Guest account (201, 409 on duplicate email/NRP)
-- `POST /api/v1/auth/login` — public — access token in body, refresh token in httpOnly cookie; 5 failed logins from one IP within 60 s → 429 for the next attempt (`login-attempts.ts` + in-memory `LoginAttemptStore`, reset by a successful login; US-1.2 AC3)
+- `POST /api/v1/auth/login` — public (403 for a deactivated account) — access token in body, refresh token in httpOnly cookie; 5 failed logins from one IP within 60 s → 429 for the next attempt (`login-attempts.ts` + in-memory `LoginAttemptStore`, reset by a successful login; US-1.2 AC3)
 - `POST /api/v1/auth/refresh` — refresh cookie — new access token, rotates the cookie; reuse revokes the family
 - `POST /api/v1/auth/logout` — refresh cookie — revokes it and clears the cookie (204)
 - `POST /api/v1/auth/forgot-password` — public — always 202; an active account gets a 30-min single-use link by email (event `auth.password-reset-requested`) (US-1.6)
 - `POST /api/v1/auth/reset-password` — public — token + new password → 200, every refresh token revoked; invalid/used/expired → 400
 - `GET /api/v1/me` — any logged-in user — profile + active membership (position, role group, kesekjenan, department, biro, covered kesekjenan, PIC proker); `membership: null` = Guest
-- `GET /api/v1/users?q=` — Admin — user picker (name, email, NRP), paginated
+- `GET /api/v1/users?q=` — Admin — user picker (name, email, NRP), paginated (also the "Akun pengguna" list; includes `deactivatedAt`)
+- `POST /api/v1/users/:id/deactivate` — Admin — US-2.10: in one transaction sets `deactivatedAt`, revokes every refresh token and ends active memberships (`endMemberships`: PIC cleared, committees left, open tasks unassigned); 400 yourself, 404, 409 already inactive. Login then answers **403**
+- `POST /api/v1/users/:id/reactivate` — Admin — clears `deactivatedAt`; memberships are not restored; 409 when active
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
