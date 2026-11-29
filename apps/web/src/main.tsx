@@ -19,6 +19,7 @@ import { ProkerCreatePage } from '@/features/proker/proker-create-page';
 import { DocumentPage } from '@/features/document/document-page';
 import { DocumentSearchPage } from '@/features/document/document-search-page';
 import { ArchivePage } from '@/features/search/archive-page';
+import { CalendarPage } from '@/features/calendar/calendar-page';
 import { TrackerPage } from '@/features/document/tracker-page';
 import { ProkerDetailPage } from '@/features/proker/proker-detail-page';
 import { MyTasksPage } from '@/features/task/my-tasks-page';
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
           { path: '/dokumen/:id', element: <DocumentPage /> },
           { path: '/tracker', element: <TrackerPage /> },
           { path: '/arsip', element: <ArchivePage /> },
+          { path: '/kalender', element: <CalendarPage /> },
           { path: '/tugas', element: <MyTasksPage /> },
           { path: '/profil', element: <ProfilePage /> },
           { path: '/rapat', element: <MeetingListPage /> },

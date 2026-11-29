@@ -2,6 +2,7 @@ import {
   Archive,
   Building2,
   CalendarDays,
+  CalendarRange,
   ClipboardList,
   FileText,
   GanttChart,
@@ -99,6 +100,9 @@ export function AppShell() {
           <NavItem to="/proker" icon={ClipboardList} label="Proker" />
           {user.membership && <NavItem to="/tugas" icon={ListTodo} label="Tugasku" />}
           {user.membership && <NavItem to="/rapat" icon={CalendarDays} label="Rapat" />}
+          {(user.membership || user.isAdmin) && (
+            <NavItem to="/kalender" icon={CalendarRange} label="Kalender" />
+          )}
           {(user.membership || user.isAdmin) && (
             <NavItem to="/dokumen" icon={FileText} label="Dokumen" />
           )}
