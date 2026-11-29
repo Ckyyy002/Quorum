@@ -1,6 +1,6 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/auth-context';
@@ -11,6 +11,7 @@ import { POSITION_LABEL } from '@/features/org/positions';
 import { DocumentSection } from '@/features/document/document-section';
 import { TaskBoard } from '@/features/task/task-board';
 import { ChecklistSection } from './checklist-section';
+import { ClashWarning } from './clash-warning';
 import { EvaluationSection } from './evaluation-section';
 import { CommitteeSection } from './committee-section';
 import { dayInput, formatDay, formatRupiah, TYPE_LABEL } from './labels';
@@ -25,6 +26,7 @@ import {
   useProker,
   useProkerMembers,
   useUpdateProker,
+  type EventClash,
   type ProkerDetail,
   type ProkerStatus,
 } from './proker-api';
@@ -93,6 +95,11 @@ function Header({
   const navigate = useNavigate();
   const edit = useAction();
   const del = useAction();
+  // Clashes come from the save that just happened: the create page passes them in the navigation state.
+  const location = useLocation();
+  const [clashes, setClashes] = useState<EventClash[]>(
+    () => (location.state as { eventClashes?: EventClash[] } | null)?.eventClashes ?? [],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -136,6 +143,7 @@ function Header({
         )}
       </div>
       <ErrorText>{del.error}</ErrorText>
+      <ClashWarning clashes={clashes} />
 
       {editing ? (
         <ProkerForm
@@ -152,7 +160,7 @@ function Header({
           onCancel={() => setEditing(false)}
           onSubmit={async (input) => {
             const ok = await edit.run(
-              () => update.mutateAsync(input),
+              async () => setClashes((await update.mutateAsync(input)).eventClashes),
               'Nama proker sudah dipakai di departemen ini.',
             );
             if (ok) setEditing(false);
