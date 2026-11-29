@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { paginated, skipTake } from '../common/pagination';
+import { paginated, parseSort, skipTake } from '../common/pagination';
 import {
   batchYearProblem,
   decide,
@@ -15,6 +15,12 @@ import {
 import type { ListVerificationsQueryDto, RequestVerificationDto } from './dto/verification.dto';
 import { VerificationDecided } from './verification.events';
 import { VerificationRepository } from './verification.repository';
+
+const PAST: Record<VerificationDecision, string> = {
+  approve: 'approved',
+  reject: 'rejected',
+  revoke: 'revoked',
+};
 
 /** US-14.1, 14.2: a Guest asks to be verified as Mahasiswa TC; the Admin approves, rejects or revokes. */
 @Injectable()
@@ -46,8 +52,13 @@ export class VerificationService {
     return created;
   }
 
+  /** Newest first unless `?sort=createdAt|batchYear:asc|desc` asks otherwise (rule 10). */
   async list(query: ListVerificationsQueryDto) {
-    const { data, total } = await this.verifications.list(query, skipTake(query));
+    const orderBy = parseSort(query.sort, ['createdAt', 'batchYear'] as const, {
+      createdAt: 'desc',
+    });
+    if (!orderBy) throw new BadRequestException('sort must use createdAt or batchYear');
+    const { data, total } = await this.verifications.list(query, skipTake(query), orderBy);
     return paginated(data, total, query);
   }
 
@@ -56,7 +67,8 @@ export class VerificationService {
     const request = await this.verifications.findById(id);
     if (!request) throw new NotFoundException('Verification request not found');
     const next = decide(request.status, decision);
-    if (!next) throw new ConflictException(`A ${request.status} request cannot be ${decision}d`);
+    if (!next)
+      throw new ConflictException(`A ${request.status} request cannot be ${PAST[decision]}`);
     const done = await this.verifications.decide(id, request.status, {
       status: next,
       reason,
