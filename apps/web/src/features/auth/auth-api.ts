@@ -25,6 +25,8 @@ export interface MyMembership {
 
 export interface Me extends User {
   membership: MyMembership | null;
+  /** US-14: a functionary, or a student the Admin verified. */
+  isMahasiswaTc: boolean;
 }
 
 export interface RegisterInput {

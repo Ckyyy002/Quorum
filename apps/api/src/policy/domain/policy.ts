@@ -242,6 +242,9 @@ const RULES = {
     actor.isAdmin || ['KETUA', 'SEKJEN_KEU'].includes(actor.membership?.roleGroup ?? ''),
 
   /** US-8.4: the document tracker is for the people who chase deadlines; rows are limited by `documentVisibility`. */
+  /** US-14.2: verifying Mahasiswa TC is the Admin's job (department-stories.md → New role). */
+  'verification:manage': (actor: Actor) => actor.isAdmin,
+
   /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
   'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,
 

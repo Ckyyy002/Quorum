@@ -11,6 +11,7 @@ import {
 } from '../meeting/meeting.events';
 import { ProkerCommitteeChanged, ProkerCreated, ProkerPicAssigned } from '../proker/proker.events';
 import { TaskAssigned } from '../task/task.events';
+import { VerificationDecided } from '../users/verification.events';
 import {
   documentAudience,
   reviewersFor,
@@ -37,6 +38,12 @@ const DOCUMENT_HEADLINE: Record<string, string> = {
   APPROVED: 'disahkan Ketua; lanjutkan ke Kaprodi',
 };
 
+const VERIFICATION_HEADLINE: Record<string, string> = {
+  APPROVED: 'disetujui',
+  REJECTED: 'ditolak',
+  REVOKED: 'dicabut',
+};
+
 /**
  * Turns domain events into emails (architecture rule 4: the modules that emit them never import the
  * mailer). Each handler runs after the write committed; a failure is logged and never reaches the caller.
@@ -55,6 +62,19 @@ export class NotificationListener {
   }
 
   /** US-1.6: the reset link goes only to the account's own address. */
+  /** US-14.2: the applicant hears the Admin's decision, with the reason for a rejection or revocation. */
+  @OnEvent(VerificationDecided.event)
+  onVerificationDecided(e: VerificationDecided) {
+    return this.safely(VerificationDecided.event, () =>
+      this.notify(
+        [{ userId: e.userId, name: e.name, email: e.email }],
+        'verificationDecided',
+        { headline: VERIFICATION_HEADLINE[e.status], reason: e.reason },
+        '/',
+      ),
+    );
+  }
+
   @OnEvent(PasswordResetRequested.event)
   onPasswordResetRequested(e: PasswordResetRequested) {
     return this.safely(PasswordResetRequested.event, () =>

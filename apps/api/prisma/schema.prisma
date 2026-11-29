@@ -176,26 +176,28 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  avatar              FileAttachment?      @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
-  refreshTokens       RefreshToken[]
-  passwordResets      PasswordResetToken[]
-  memberships         Membership[]
-  checklistItemsDone  ChecklistItem[]
-  prokersCreated      Proker[]             @relation("ProkerCreatedBy")
-  prokersUpdated      Proker[]             @relation("ProkerUpdatedBy")
-  tasksCreated        Task[]               @relation("TaskCreatedBy")
-  tasksUpdated        Task[]               @relation("TaskUpdatedBy")
-  documentsAuthored   Document[]           @relation("DocumentAuthor")
-  documentsUpdated    Document[]           @relation("DocumentUpdatedBy")
-  adminApprovals      Document[]           @relation("DocumentAdminApprovedBy")
-  financeApprovals    Document[]           @relation("DocumentFinanceApprovedBy")
-  attachmentsUploaded FileAttachment[]
-  approvalLogs        ApprovalLog[]
-  minutesAuthored     Minutes[]
-  spjUploaded         SpjItem[]            @relation("SpjUploadedBy")
-  evaluationsFilled   ProkerEvaluation[]   @relation("EvaluationFilledBy")
-  evaluationsUpdated  ProkerEvaluation[]   @relation("EvaluationUpdatedBy")
-  spjVerified         SpjItem[]            @relation("SpjVerifiedBy")
+  avatar               FileAttachment?       @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  refreshTokens        RefreshToken[]
+  passwordResets       PasswordResetToken[]
+  memberships          Membership[]
+  checklistItemsDone   ChecklistItem[]
+  prokersCreated       Proker[]              @relation("ProkerCreatedBy")
+  prokersUpdated       Proker[]              @relation("ProkerUpdatedBy")
+  tasksCreated         Task[]                @relation("TaskCreatedBy")
+  tasksUpdated         Task[]                @relation("TaskUpdatedBy")
+  documentsAuthored    Document[]            @relation("DocumentAuthor")
+  documentsUpdated     Document[]            @relation("DocumentUpdatedBy")
+  adminApprovals       Document[]            @relation("DocumentAdminApprovedBy")
+  financeApprovals     Document[]            @relation("DocumentFinanceApprovedBy")
+  attachmentsUploaded  FileAttachment[]
+  approvalLogs         ApprovalLog[]
+  minutesAuthored      Minutes[]
+  spjUploaded          SpjItem[]             @relation("SpjUploadedBy")
+  evaluationsFilled    ProkerEvaluation[]    @relation("EvaluationFilledBy")
+  evaluationsUpdated   ProkerEvaluation[]    @relation("EvaluationUpdatedBy")
+  spjVerified          SpjItem[]             @relation("SpjVerifiedBy")
+  verifications        StudentVerification[] @relation("VerificationApplicant")
+  verificationsDecided StudentVerification[] @relation("VerificationDecidedBy")
 }
 
 /// Only the hash is stored. All tokens issued from one login share a familyId, so reuse of a
@@ -682,4 +684,33 @@ model Attendance {
   membership Membership @relation(fields: [membershipId], references: [id])
 
   @@unique([meetingId, membershipId])
+}
+
+/// US-14: Mahasiswa TC verification lifecycle.
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+/// US-14.1, 14.2: one row per request, so re-applying keeps the history. A user has at most one PENDING or
+/// APPROVED row (partial unique index in the migration).
+model StudentVerification {
+  id          String             @id @default(uuid(7))
+  userId      String
+  nrp         String
+  batchYear   Int
+  status      VerificationStatus @default(PENDING)
+  /// Why the Admin rejected or revoked it; shown to the applicant.
+  reason      String?
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime           @default(now())
+
+  user      User  @relation("VerificationApplicant", fields: [userId], references: [id])
+  decidedBy User? @relation("VerificationDecidedBy", fields: [decidedById], references: [id])
+
+  @@index([status, batchYear])
+  @@index([userId])
 }
