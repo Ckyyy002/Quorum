@@ -12,7 +12,7 @@ import {
   Max,
   MaxLength,
   Min,
-  MinLength,
+  ValidateBy,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
@@ -72,11 +72,23 @@ export class DecisionDto {
   @IsIn(DECISIONS)
   decision!: Decision;
 
-  @ApiPropertyOptional({ description: 'Required (≥ 10 characters) when returning.' })
+  @ApiPropertyOptional({
+    description:
+      'Required (≥ 10 characters) when returning; optional and free-length when approving.',
+  })
   @ValidateIf((dto: DecisionDto) => dto.decision === 'RETURN' || dto.note !== undefined)
   @Transform(trim)
   @IsString()
-  @MinLength(10, { message: 'note must explain what to fix (at least 10 characters)' })
+  // The 10-character minimum is for a return only (it must say what to fix); "OK" is a fine approval note.
+  @ValidateBy({
+    name: 'returnNoteLength',
+    validator: {
+      validate: (note: unknown, args) =>
+        (args?.object as DecisionDto).decision !== 'RETURN' ||
+        (typeof note === 'string' && note.length >= 10),
+      defaultMessage: () => 'note must explain what to fix (at least 10 characters)',
+    },
+  })
   @MaxLength(2000)
   note?: string;
 }

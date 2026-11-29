@@ -37,8 +37,8 @@ const MESSAGES = {
     body: '<p>Kamu mendapat tugas <b>{{title}}</b>{{#if source}} dari {{source}}{{/if}}, tenggat <b>{{deadline}}</b>.</p>',
   },
   documentStep: {
-    subject: '{{type}} {{title}}: {{headline}}',
-    body: `<p>{{type}} <b>{{title}}</b> (proker {{proker}}): {{headline}}.</p>
+    subject: '{{docName}}: {{headline}}',
+    body: `<p><b>{{docName}}</b> (proker {{proker}}): {{headline}}.</p>
 {{#if note}}<p>Catatan: {{note}}</p>{{/if}}`,
   },
   meeting: {
@@ -92,4 +92,9 @@ export function render(
     subject: t.subject(data),
     html: LAYOUT({ ...data, body: t.body(data) }),
   };
+}
+
+/** "Proposal Bluecamp" for the title "Bluecamp", but not "Proposal Proposal Bluecamp" when the title has it. */
+export function documentName(type: string, title: string): string {
+  return title.toLowerCase().startsWith(type.toLowerCase()) ? title : `${type} ${title}`;
 }
