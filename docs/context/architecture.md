@@ -84,6 +84,8 @@ The cron methods only pass `new Date()` to `daily(now)` / `minutes(now)`, which 
 Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `WEB_URL` (links in emails).
 
 ## API conventions
+- `?sort=` goes through `parseSort` with an allow-list; a list with a fixed order (tracker, my meetings) leaves `sort` out
+  of its DTO (`OmitType`), so a sort is refused with 400 instead of silently ignored.
 - Prefix `/api/v1`. Swagger at `/api/docs`.
 - List response: `{ data: T[], meta: { page, limit, total, totalPages } }`.
 - Error response: `{ statusCode, message, error, path, timestamp }`.
@@ -99,7 +101,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/auth/forgot-password` — public — always 202; an active account gets a 30-min single-use link by email (event `auth.password-reset-requested`) (US-1.6)
 - `POST /api/v1/auth/reset-password` — public — token + new password → 200, every refresh token revoked; invalid/used/expired → 400
 - `GET /api/v1/me` — any logged-in user — profile + active membership (position, role group, kesekjenan, department, biro, covered kesekjenan, PIC proker); `membership: null` = Guest
-- `GET /api/v1/users?q=` — Admin — user picker (name, email, NRP), paginated (also the "Akun pengguna" list; includes `deactivatedAt`)
+- `GET /api/v1/users?q=&sort=name|createdAt` — Admin — user picker (name, email, NRP), paginated, A–Z by default (also the "Akun pengguna" list; includes `deactivatedAt`)
 - `POST /api/v1/users/:id/deactivate` — Admin — US-2.10: in one transaction sets `deactivatedAt`, revokes every refresh token and ends active memberships (`endMemberships`: PIC cleared, committees left, open tasks unassigned); 400 yourself, 404, 409 already inactive. Login then answers **403**
 - `POST /api/v1/users/:id/reactivate` — Admin — clears `deactivatedAt`; memberships are not restored; 409 when active
 - `GET|POST /api/v1/me/verification` — any logged-in user — US-14.1: my latest Mahasiswa TC request (empty body when none) / a new one `{nrp, batchYear}`; 400 bad NRP or batch (2000 … this year), 409 functionary, pending, verified or NRP of another account
@@ -139,7 +141,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/tasks/:id/evidence/file` — any member — download (attachment)
 - `PUT /api/v1/prokers/:id/checklist/:key/evidence`, `GET …/evidence/file` — D, B, P / any member — same for checklist items; a tick needs a link or file
 - `GET /api/v1/documents?q&type&status&kesekjenanId&departmentId&prokerId&periodId&late&eventFrom&eventTo&sort` — any member — US-8.2 search; visibility applied in SQL (`documentVisibility`); a past `periodId` lists only ARCHIVED documents (US-8.3)
-- `GET /api/v1/tracker?q&kesekjenanId&departmentId&eventFrom&eventTo` — Ketua, Sekjen Bidang/Adm/Keu, Dept lead, Admin — US-8.4: per proker in scope the proposal/LPJ stage, next open deadline, `late`; nearest deadline first (sorted in memory)
+- `GET /api/v1/tracker?q&kesekjenanId&departmentId&eventFrom&eventTo` — Ketua, Sekjen Bidang/Adm/Keu, Dept lead, Admin — US-8.4: per proker in scope the proposal/LPJ stage, next open deadline, `late`; nearest deadline first (sorted in memory; `?sort=` → 400, the order is fixed)
 - `GET /api/v1/tracker/export` — same as `/tracker` (`tracker:view`, same filters) — US-8.4 AC1: every row as `text/csv` attachment (`trackerCsv`: UTF-8 BOM, CRLF, RFC 4180 quoting, `= + - @` prefixed with `'` against CSV injection, WIB days)
 - `POST /api/v1/meetings` — by type (`meeting:schedule`, checked in the service because type and unit come from the body): BPH/KABINET any BPH member; KESEKJENAN its Sekjen Bidang; DEPARTEMEN D; BIRO B; PROKER D or P — 400 missing unit id / agenda < 24 h without urgent + reason / unknown extra invitee; emits `meeting.scheduled`
 - `GET /api/v1/meetings/:id` — invitees, organizer, Ketua, Sekjen Adm — agenda, invitations, `attendanceOpen`, `attendances` (US-7.4 recap; never `qrSecret`)
@@ -156,7 +158,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/dashboard/organization` — Admin, Ketua, every Sekjen (`dashboard:organization`; kesekjenan narrowed by `documentVisibility`) — US-9.1 per department: proker by status + checklist, late documents, attendance % this WIB month
 - `GET /api/v1/dashboard/department/:id` — `department:overview` — US-9.2: proker per biro, overdue tasks (per member), late documents, attendance % per member this month
 - `GET /api/v1/dashboard/budget` — Admin, Ketua, Sekjen Keu (`dashboard:budget`) — US-9.3: approved proposals vs LPJ (APPROVED or later) per kesekjenan/department and funding source
-- `GET /api/v1/me/meetings?range=upcoming|past` — any member — my meetings with `myAttendance`, `hasMinutes`
+- `GET /api/v1/me/meetings?range=upcoming|past` — any member — my meetings with `myAttendance`, `hasMinutes`; nearest/latest first, `?sort=` → 400
 - `GET /api/v1/prokers/:id/documents` — any member — the proker's proposal/LPJ, filtered by `document:view`
 - `POST /api/v1/prokers/:id/documents` — D, B, P — multipart type, title, totalBudget, fundingSource, optional `file` (PDF/DOCX → 400, > 10 MB → 413); 409 if a live one of that type exists
 - `GET /api/v1/documents/:id` — `document:view` — versions, ApprovalLog timeline, deadlines with `state` (DONE/LATE/PENDING), LPJ `budgetComparison`

@@ -378,6 +378,11 @@ describe('Meetings (e2e)', () => {
       ]);
       expect((outsider.body as { data: MyMeeting[] }).data).toEqual([]);
       await http().get('/api/v1/me/meetings?range=soon').set(bearer(staffBiro.token)).expect(400);
+      // The order is the view (nearest or latest first), so a sort is refused rather than ignored.
+      await http()
+        .get('/api/v1/me/meetings?sort=title:asc')
+        .set(bearer(staffBiro.token))
+        .expect(400);
     });
   });
 
