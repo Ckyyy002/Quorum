@@ -24,7 +24,7 @@
 | US-5 Proposal & LPJ | Done (PR #47 API, #49 web) | 5.1–5.8 API + web. Pengesahan → Archived not yet clicked in the browser (needs the Ketua login) |
 | US-6 Meetings + minutes | Done (PR #52, #53 API, #54 web) | Web not yet clicked through in a browser. Extra-invitee picker not built (API only) |
 | US-7 QR attendance | Done (#9) | 7.1–7.3 + 7.4 recap in the meeting detail, API + web. Not yet clicked through in a browser |
-| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar in review (PR #71); tracker CSV not started |
+| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar (PR #71); tracker CSV not started |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Not yet clicked through in a browser |
