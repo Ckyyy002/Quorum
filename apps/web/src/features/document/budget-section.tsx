@@ -259,9 +259,14 @@ const Badge = ({ className, children }: { className: string; children: ReactNode
 );
 
 /** The LPJ's receipts against the proposal's RAB; drafters upload and fix, the covering Sekjen Keu verifies. */
+/** Mirrors lpjTooEarly in the API: the event day (stored as 00:00 WIB) has ended, so receipts may come in. */
+const eventDayEnded = (eventDate: string | null) =>
+  !!eventDate && Date.now() >= Date.parse(eventDate) + 24 * 60 * 60 * 1000;
+
 export function SpjSection(props: { doc: DocumentDetail; canUpload: boolean; canVerify: boolean }) {
   const { doc } = props;
   const [adding, setAdding] = useState(false);
+  const eventOver = eventDayEnded(doc.proker.eventDate);
   return (
     <Panel title="SPJ (bukti pengeluaran)">
       <p className="text-sm text-muted-foreground">
@@ -280,7 +285,12 @@ export function SpjSection(props: { doc: DocumentDetail; canUpload: boolean; can
           <SpjForm docId={doc.id} onDone={() => setAdding(false)} />
         ) : (
           <div>
-            <Button variant="outline" onClick={() => setAdding(true)}>
+            <Button
+              variant="outline"
+              disabled={!eventOver}
+              title={eventOver ? undefined : 'Nota bisa diunggah setelah hari acara selesai'}
+              onClick={() => setAdding(true)}
+            >
               <Plus className="size-4" /> Unggah nota
             </Button>
           </div>

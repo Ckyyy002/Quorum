@@ -227,7 +227,7 @@ describe('Notifications (e2e)', () => {
       await mailsTo(admCovering.email, keuOther.email);
       expect(recipients()).toEqual([admCovering.email, keuOther.email].sort());
       expect(recipients()).not.toContain(admOther.email);
-      expect(sent[0]?.subject).toBe('Proposal Proposal Bluecamp: diajukan dan menunggu review-mu');
+      expect(sent[0]?.subject).toBe('Proposal Bluecamp: diajukan dan menunggu review-mu');
     });
 
     it('sends a reviewed document to the Ketua', async () => {
