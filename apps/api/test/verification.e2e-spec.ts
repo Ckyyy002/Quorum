@@ -158,6 +158,22 @@ describe('Mahasiswa TC verification (e2e)', () => {
     await ask(a.token, { ...body, nrp: '5025241002' }).expect(409); // verified already
   });
 
+  it('refuses the approval with 409 when another account took the NRP while the request waited', async () => {
+    // Arrange: a pending request, then someone else puts the same NRP on their profile
+    const { token } = await guest();
+    const asked = (await ask(token).expect(201)).body as Verification;
+    const other = await guest();
+    await http().patch('/api/v1/me').set(bearer(other.token)).send({ nrp: body.nrp }).expect(200);
+
+    // Act
+    const res = await decide(asked.id, 'approve');
+
+    // Assert: still pending, nothing half-written
+    expect(res.status).toBe(409);
+    const stored = await prisma.studentVerification.findUniqueOrThrow({ where: { id: asked.id } });
+    expect(stored.status).toBe('PENDING');
+  });
+
   it('validates NRP, batch year and reason with 400', async () => {
     const { token } = await guest();
     const asked = (await ask(token).expect(201)).body as Verification;
