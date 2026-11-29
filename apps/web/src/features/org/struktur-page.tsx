@@ -100,6 +100,7 @@ export function StrukturPage() {
               <>
                 <h2 className="mb-4 text-xl font-bold">Periode baru</h2>
                 <PeriodForm
+                  periods={choice.periods.data ?? []}
                   onCancel={() => setPanel(null)}
                   onSubmit={async (values) => {
                     const created = await createPeriod.mutateAsync(values);

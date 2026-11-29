@@ -22,6 +22,16 @@ export class CreatePeriodDto {
   endDate!: string;
 }
 
+export class CreatePeriodWithCopyDto extends CreatePeriodDto {
+  @ApiPropertyOptional({
+    description:
+      'US-2.5: copy kesekjenan, departments and biros from this period instead of the defaults.',
+  })
+  @IsOptional()
+  @IsUUID()
+  copyFromPeriodId?: string;
+}
+
 export class UpdatePeriodDto extends PartialType(CreatePeriodDto) {}
 
 export class CreateKesekjenanDto {

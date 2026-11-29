@@ -17,19 +17,23 @@
 ## Status
 | Story | Status | Notes |
 | --- | --- | --- |
-| US-1 Auth | Done (PR #31, #58); 1.6 in review | 1.1–1.5 done (API + web). 1.6 reset password on `feat/QRM-01-06-reset-password`; 1.2 AC3 rate limit (Should) skipped |
-| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy period (Should) not started |
-| US-3 Proker | Done (PR #37, #38, #39) | API + web: proker list/create/detail, assignment, status, checklist ticking, committee editor; overview pages Departemenku / Kesekjenanku / Biroku. 3.10 evaluation in review (`feat/QRM-03-10-evaluation`) |
+| US-1 Auth | Done (PR #31, #58, #68) | 1.1–1.6 done (API + web); 1.2 AC3 rate limit (Should) skipped |
+| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure in review (`feat/QRM-02-05-copy-and-archives`) |
+| US-3 Proker | Done (PR #37, #38, #39) | API + web: proker list/create/detail, assignment, status, checklist ticking, committee editor; overview pages Departemenku / Kesekjenanku / Biroku; 3.10 evaluation (PR #69) |
 | US-4 Tasks | Done (PR #42) | API: task CRUD, status moves, board, `GET /me/tasks`, `task.assigned` event (no email yet). Web: board on proker detail (drag-and-drop + buttons), Tugasku page. 4.6 comments (Could) not started |
 | US-5 Proposal & LPJ | Done (PR #47 API, #49 web) | 5.1–5.8 API + web. Pengesahan → Archived not yet clicked in the browser (needs the Ketua login) |
 | US-6 Meetings + minutes | Done (PR #52, #53 API, #54 web) | Web not yet clicked through in a browser. Extra-invitee picker not built (API only) |
-| US-7 QR attendance | In review (#9) | `feat/QRM-07-01-qr-attendance`: 7.1–7.3 + 7.4 recap in the meeting detail, API + web. Not yet clicked through in a browser |
-| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives / 8.5 calendar (Should) and tracker CSV not started |
+| US-7 QR attendance | Done (#9) | 7.1–7.3 + 7.4 recap in the meeting detail, API + web. Not yet clicked through in a browser |
+| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives in review (`feat/QRM-02-05-copy-and-archives`); 8.5 calendar (Should) and tracker CSV not started |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
-| US-13 SPJ & RAB | In review (#13) | `feat/QRM-13-01-rab-spj`: 13.1 + 13.2 API + web. Not yet clicked through in a browser |
+| US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Not yet clicked through in a browser |
 
 ## Done
+- US-2.5 + US-8.3 (`feat/QRM-02-05-copy-and-archives`): `CreatePeriodWithCopyDto.copyFromPeriodId` →
+  `OrgRepository.createPeriodFrom` (one interactive transaction); `GET /documents?periodId=` (past period → ARCHIVED only);
+  `PROKER_SUMMARY.department.period.isActive`. Web: "Struktur awal" select in `PeriodForm`, `/arsip`
+  (`features/search/archive-page.tsx`), `prokerRights` gives nothing for a past period. Not yet clicked through in a browser.
 - US-3.10 (`feat/QRM-03-10-evaluation`): migration `proker_evaluation`, `proker/domain/evaluation.ts`
   (`evaluationTooEarly`, `EVALUATION_ITEM_KEY`), rule `proker:evaluate`, `ProkerRepository.saveEvaluation` (upsert +
   tick in one transaction), `PUT /prokers/:id/evaluation`; `findStatus` also returns `eventDate`. Web:
@@ -138,7 +142,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e): statements 99.12%, branches 89.07% (reported, not enforced), functions 99.73%, lines 99.66%.
+- api (Jest, unit + e2e): statements 99.12%, branches 89.12% (reported, not enforced), functions 99.73%, lines 99.66%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -212,6 +216,9 @@
 - US-10 (chosen, tell the user if wrong): all open document deadline steps (H-21/18/15/14) are reminded 2 days ahead,
   not only H-18/15/14; one digest email per person; a missed hourly run is not caught up (no "reminded" flag).
   SPJ is reminded on H+3 for every live, not cancelled proker, whether or not receipts were already uploaded.
+
+- US-2.5 / 8.3 (chosen, tell the user if wrong): a copy replaces the three default kesekjenan; the new period is not
+  activated; the archive shows every live proker of the past period but only ARCHIVED documents, to any member and Admin.
 
 ## Open questions / blockers
 - (none)
