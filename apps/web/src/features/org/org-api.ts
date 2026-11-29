@@ -47,6 +47,8 @@ export interface MemberUser {
   name: string;
   email: string;
   nrp: string | null;
+  /** US-2.10: set while the Admin has switched the account off. */
+  deactivatedAt: string | null;
 }
 
 export interface Membership {
@@ -175,6 +177,15 @@ export const useUserSearch = (q: string) =>
     enabled: q.trim().length >= 2,
   });
 
+/** US-2.10: every account, active or not, for the Admin's "Akun pengguna" page. */
+export const useAccounts = (q: string | undefined, page: number) =>
+  useQuery({
+    queryKey: ['users', 'accounts', q, page],
+    queryFn: async () =>
+      (await api.get<Paginated<MemberUser>>('/users', { params: { q, page, limit: 20 } })).data,
+    placeholderData: keepPreviousData,
+  });
+
 // ── Mutations ──
 /**
  * Any write to the organization can change the tree, overviews and member lists at once, so every
@@ -193,6 +204,8 @@ function useOrgMutation<TInput, TResult = unknown>(fn: (input: TInput) => Promis
           'kesekjenan-overview',
           'biro-overview',
           'memberships',
+          // Deactivating an account ends its memberships; the account list shows the new status.
+          'users',
         ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       ),
   });
@@ -213,6 +226,11 @@ export interface UnitInput {
 
 export const useCreatePeriod = () =>
   useOrgMutation(async (input: PeriodInput) => (await api.post<Period>('/periods', input)).data);
+
+export const useSetAccountActive = () =>
+  useOrgMutation(({ id, active }: { id: string; active: boolean }) =>
+    api.post(`/users/${id}/${active ? 'reactivate' : 'deactivate'}`),
+  );
 
 export const useActivatePeriod = () =>
   useOrgMutation((id: string) => api.post(`/periods/${id}/activate`));
