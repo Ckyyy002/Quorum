@@ -109,4 +109,21 @@ describe('trackerCsv', () => {
     expect(line).toBe('Bluecamp,SRD,2026-12-20,PLANNED,IN_REVIEW,,PENGESAHAN,2026-12-05,ya');
     expect(end).toBe('');
   });
+
+  it('leaves the cells of a proker without date, documents or deadline empty', () => {
+    const row = {
+      name: 'Draft idea',
+      status: 'PLANNED',
+      eventDate: null,
+      department: { name: 'IA' },
+      proposal: null,
+      lpj: null,
+      nextDeadline: null,
+      late: false,
+    };
+
+    const line = trackerCsv([row], wibYmd).split('\r\n')[1];
+
+    expect(line).toBe('Draft idea,IA,,PLANNED,,,,,tidak');
+  });
 });
