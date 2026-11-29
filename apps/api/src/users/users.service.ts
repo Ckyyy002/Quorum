@@ -9,8 +9,10 @@ import { MembershipsService } from '../org/memberships.service';
 import { AVATAR_FILES } from '../upload/domain/upload-rules';
 import { UploadService } from '../upload/upload.service';
 import { type AccountProblem, deactivateProblem, reactivateProblem } from './domain/account-status';
+import { isMahasiswaTc } from './domain/verification';
 import type { UpdateMeDto } from './dto/update-me.dto';
 import { type PublicUser, UsersRepository } from './users.repository';
+import { VerificationRepository } from './verification.repository';
 
 @Injectable()
 export class UsersService {
@@ -18,6 +20,7 @@ export class UsersService {
     private readonly users: UsersRepository,
     private readonly memberships: MembershipsService,
     private readonly uploads: UploadService,
+    private readonly verifications: VerificationRepository,
   ) {}
 
   async getProfile(userId: string): Promise<PublicUser> {
@@ -26,10 +29,17 @@ export class UsersService {
     return user;
   }
 
-  /** Profile plus the active membership; `membership: null` means a Guest in the active period. */
+  /**
+   * Profile plus the active membership; `membership: null` means a Guest in the active period. `isMahasiswaTc`
+   * (US-14): a functionary, or a student the Admin verified.
+   */
   async getMe(userId: string) {
     const user = await this.getProfile(userId);
-    return { ...user, membership: await this.memberships.me(userId) };
+    const [membership, approved] = await Promise.all([
+      this.memberships.me(userId),
+      this.verifications.isApproved(userId),
+    ]);
+    return { ...user, membership, isMahasiswaTc: isMahasiswaTc(membership !== null, approved) };
   }
 
   /** US-1.5 AC1: name and NRP; 409 when the NRP belongs to someone else. */
