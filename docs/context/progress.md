@@ -18,7 +18,7 @@
 | Story | Status | Notes |
 | --- | --- | --- |
 | US-1 Auth | Done (PR #31, #58, #68) | 1.1–1.6 done (API + web); 1.2 AC3 login rate limit (PR #73) |
-| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70); US-2.10 deactivate accounts in review (`feat/QRM-02-10-deactivate-account`) |
+| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70); US-2.10 deactivate accounts (PR #75) |
 | US-3 Proker | Done (PR #37, #38, #39) | API + web: proker list/create/detail, assignment, status, checklist ticking, committee editor; overview pages Departemenku / Kesekjenanku / Biroku; 3.10 evaluation (PR #69) |
 | US-4 Tasks | Done (PR #42) | API: task CRUD, status moves, board, `GET /me/tasks`, `task.assigned` event (no email yet). Web: board on proker detail (drag-and-drop + buttons), Tugasku page. 4.6 comments (Could) not started |
 | US-5 Proposal & LPJ | Done (PR #47 API, #49 web) | 5.1–5.8 API + web. Clicked through draft → review → pengesahan → Kaprodi → signed → archive (29 Nov) |
@@ -30,7 +30,7 @@
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-2.10 (`feat/QRM-02-10-deactivate-account`): `users/domain/account-status.ts` (`deactivateProblem`, `reactivateProblem`),
+- US-2.10 (PR #75): `users/domain/account-status.ts` (`deactivateProblem`, `reactivateProblem`),
   `UsersRepository.deactivate` (one transaction: flag, revoke refresh tokens, `endMemberships` now shared with
   `MembershipRepository.end`), `POST /users/:id/deactivate|reactivate`, login 403. Web: `/admin/akun`
   (`features/org/accounts-page.tsx`, inline confirm, no button on your own row), login shows the 403 message. Clicked through.
