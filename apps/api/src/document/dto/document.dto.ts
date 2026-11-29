@@ -98,6 +98,14 @@ export class ListDocumentsQueryDto extends EventRangeQueryDto {
   @IsUUID()
   prokerId?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'US-8.3: defaults to the active period; a past period lists only ARCHIVED documents.',
+  })
+  @IsOptional()
+  @IsUUID()
+  periodId?: string;
+
   @ApiPropertyOptional({ description: 'true: only documents with a late step.' })
   @IsOptional()
   @IsIn(['true', 'false'])
