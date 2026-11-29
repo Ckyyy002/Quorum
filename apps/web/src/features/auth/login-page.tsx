@@ -33,7 +33,12 @@ export function LoginPage() {
       // GuestOnly moves the user on (back to where they came from) once the state is authenticated.
       await login(email, password);
     } catch (error) {
-      setServerError(errorMessage(error, { 401: 'Email atau password salah.' }));
+      setServerError(
+        errorMessage(error, {
+          401: 'Email atau password salah.',
+          429: 'Terlalu banyak percobaan gagal. Coba lagi dalam satu menit.',
+        }),
+      );
     }
   });
 
