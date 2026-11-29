@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, PartialType, PickType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType, PickType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -143,8 +143,11 @@ export class UpdateMeetingDto extends PartialType(
 
 export const RANGES = ['upcoming', 'past'] as const;
 
-/** US-6.8: upcoming (nearest first) or past (latest first). */
-export class MyMeetingsQueryDto extends PaginationQueryDto {
+/**
+ * US-6.8: upcoming (nearest first) or past (latest first). The order is part of the view, so `sort` is left out
+ * of the DTO and `?sort=` answers 400 instead of being silently ignored.
+ */
+export class MyMeetingsQueryDto extends OmitType(PaginationQueryDto, ['sort'] as const) {
   @ApiPropertyOptional({ enum: RANGES, default: 'upcoming' })
   @IsOptional()
   @IsIn(RANGES)

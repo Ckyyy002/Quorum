@@ -289,6 +289,36 @@ describe('Organization structure and memberships (e2e)', () => {
     });
   });
 
+  describe('user search (US-2.3 AC1 picker, US-2.10 accounts)', () => {
+    const names = (res: request.Response) =>
+      (res.body as { data: { name: string }[] }).data.map((u) => u.name);
+
+    it('lists accounts A–Z by default, sorts on request and searches name, email or NRP', async () => {
+      await createUser(prisma, { name: 'Budi Santoso' });
+      await createUser(prisma, { name: 'Andi Wijaya', nrp: '5025241999' });
+
+      const byName = await http().get('/api/v1/users?q=i').set(bearer(adminToken)).expect(200);
+      const reversed = await http()
+        .get('/api/v1/users?q=i&sort=name:desc')
+        .set(bearer(adminToken))
+        .expect(200);
+      const byNrp = await http().get('/api/v1/users?q=241999').set(bearer(adminToken)).expect(200);
+
+      expect(names(byName).slice(0, 2)).toEqual(['Andi Wijaya', 'Budi Santoso']);
+      expect(names(reversed).indexOf('Budi Santoso')).toBeLessThan(
+        names(reversed).indexOf('Andi Wijaya'),
+      );
+      expect(names(byNrp)).toEqual(['Andi Wijaya']);
+    });
+
+    it('rejects an unknown sort field with 400 and a non-admin with 403', async () => {
+      const ketua = await tokenFor({ position: 'KETUA' });
+
+      await http().get('/api/v1/users?sort=nrp:asc').set(bearer(adminToken)).expect(400);
+      await http().get('/api/v1/users').set(bearer(ketua)).expect(403);
+    });
+  });
+
   describe('deactivate and reactivate accounts (US-2.10)', () => {
     const deactivate = (token: string, id: string) =>
       http().post(`/api/v1/users/${id}/deactivate`).set(bearer(token));

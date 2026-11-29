@@ -124,8 +124,11 @@ export class ListDocumentsQueryDto extends EventRangeQueryDto {
   late?: 'true' | 'false';
 }
 
-/** US-8.4: `q` matches the proker name; rows are always sorted by nearest open deadline. */
-export class TrackerQueryDto extends EventRangeQueryDto {}
+/**
+ * US-8.4: `q` matches the proker name; rows are always sorted by nearest open deadline, so `sort` is left out
+ * and `?sort=` answers 400 instead of being silently ignored.
+ */
+export class TrackerQueryDto extends OmitType(EventRangeQueryDto, ['sort'] as const) {}
 
 /** US-13.1: one RAB line; its subtotal is quantity × unitPrice. */
 export class RabLineDto {

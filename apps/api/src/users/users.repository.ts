@@ -53,7 +53,11 @@ export class UsersRepository {
   }
 
   /** Admin user picker (US-2.3 AC1): name, email or NRP, paginated. */
-  async search(q: string | undefined, page: { skip: number; take: number }) {
+  async search(
+    q: string | undefined,
+    page: { skip: number; take: number },
+    orderBy: Prisma.UserOrderByWithRelationInput,
+  ) {
     const where: Prisma.UserWhereInput = q
       ? {
           OR: [
@@ -67,7 +71,7 @@ export class UsersRepository {
       this.prisma.user.findMany({
         where,
         omit: { passwordHash: true },
-        orderBy: { name: 'asc' },
+        orderBy,
         ...page,
       }),
       this.prisma.user.count({ where }),

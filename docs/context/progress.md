@@ -27,11 +27,13 @@
 | US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar (PR #71); tracker CSV (PR #72) |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
-| US-14 Mahasiswa TC | In review (#17, `feat/QRM-14-01-student-verification`) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
+| US-14 Mahasiswa TC | 14.1 + 14.2 done (PR #76; #17 open for 14.3) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-14.1/14.2 (`feat/QRM-14-01-student-verification`): migration `student_verification` (StudentVerification, enum
+- Sort cleanup (`fix/sort-param-lists`): `GET /users` honours `?sort=name|createdAt`; tracker and my meetings refuse
+  `?sort=` (DTOs omit it). First e2e for `GET /users`.
+- US-14.1/14.2 (PR #76): migration `student_verification` (StudentVerification, enum
   VerificationStatus; hand-written partial unique indexes, trgm DROP INDEX lines removed), `users/domain/verification.ts`
   (`decide`, `requestProblem`, `isMahasiswaTc`, `batchYearProblem`), `VerificationRepository|Service|Controller`, rule
   `verification:manage`, event `verification.decided` → template `verificationDecided`, `/me.isMahasiswaTc`. Web:
@@ -166,7 +168,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e): statements 99.2%, branches 89.18% (reported, not enforced), functions 99.75%, lines 99.69%.
+- api (Jest, unit + e2e): statements 99.2%, branches 89.2% (reported, not enforced), functions 99.75%, lines 99.69%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 

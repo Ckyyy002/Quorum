@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { paginated, PaginationQueryDto, skipTake } from '../common/pagination';
+import { paginated, PaginationQueryDto, parseSort, skipTake } from '../common/pagination';
 import { MembershipsService } from '../org/memberships.service';
 import { AVATAR_FILES } from '../upload/domain/upload-rules';
 import { UploadService } from '../upload/upload.service';
@@ -84,8 +84,11 @@ export class UsersService {
     if (problem === 'ALREADY') throw new ConflictException('The account already has this status');
   }
 
+  /** A–Z by name unless `?sort=name|createdAt:asc|desc` asks otherwise (rule 10). */
   async search(query: PaginationQueryDto) {
-    const { data, total } = await this.users.search(query.q, skipTake(query));
+    const orderBy = parseSort(query.sort, ['name', 'createdAt'] as const, { name: 'asc' });
+    if (!orderBy) throw new BadRequestException('sort must use name or createdAt');
+    const { data, total } = await this.users.search(query.q, skipTake(query), orderBy);
     return paginated(data, total, query);
   }
 }
