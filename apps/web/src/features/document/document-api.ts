@@ -204,6 +204,8 @@ export interface DocumentSearchRow extends DocumentSummary {
 
 export interface DocumentQuery extends UnitFilterValues {
   q?: string;
+  /** US-8.3: a past period (archives); the API defaults to the active one. */
+  periodId?: string;
   type?: DocumentType;
   status?: DocumentStatus;
   late?: 'true';
@@ -228,8 +230,9 @@ export interface TrackerQuery extends UnitFilterValues {
 }
 
 // ── Queries ──
-export const useDocumentSearch = (query: DocumentQuery) =>
+export const useDocumentSearch = (query: DocumentQuery, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ['documents', 'search', query],
     queryFn: async () =>
       (

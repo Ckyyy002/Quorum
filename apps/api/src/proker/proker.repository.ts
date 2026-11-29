@@ -19,7 +19,15 @@ export const PROKER_SUMMARY = {
   status: true,
   eventDate: true,
   department: {
-    select: { id: true, name: true, code: true, kind: true, kesekjenanId: true },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      kind: true,
+      kesekjenanId: true,
+      // US-8.3: the web shows a past period's proker read-only (G5).
+      period: { select: { isActive: true } },
+    },
   },
   biro: { select: { id: true, name: true, code: true } },
 } satisfies Prisma.ProkerSelect;

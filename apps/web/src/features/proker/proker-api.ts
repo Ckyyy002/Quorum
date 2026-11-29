@@ -40,7 +40,11 @@ export interface ProkerSummary {
   type: ProkerType;
   status: ProkerStatus;
   eventDate: string | null;
-  department: UnitRef & { kind: DepartmentKind; kesekjenanId: string };
+  department: UnitRef & {
+    kind: DepartmentKind;
+    kesekjenanId: string;
+    period: { isActive: boolean };
+  };
   biro: UnitRef | null;
 }
 
@@ -97,6 +101,8 @@ export type DepartmentMember = Person & { biro: { id: string; name: string } | n
 
 export interface ProkerQuery extends UnitFilterValues {
   q?: string;
+  /** US-8.3: a past period (archives); the API defaults to the active one. */
+  periodId?: string;
   type?: ProkerType;
   status?: ProkerStatus;
   page: number;
@@ -117,8 +123,9 @@ export interface SeatInput {
 }
 
 // ── Queries ──
-export const useProkers = (query: ProkerQuery) =>
+export const useProkers = (query: ProkerQuery, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ['prokers', query],
     queryFn: async () =>
       (

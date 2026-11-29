@@ -1,4 +1,5 @@
 import {
+  Archive,
   Building2,
   CalendarDays,
   ClipboardList,
@@ -105,6 +106,9 @@ export function AppShell() {
             <NavItem to="/tracker" icon={GanttChart} label="Tracker" />
           )}
           {unit && <NavItem to={unit.to} icon={Building2} label={unit.label} />}
+          {(user.membership || user.isAdmin) && (
+            <NavItem to="/arsip" icon={Archive} label="Arsip" />
+          )}
         </NavGroup>
         {user.isAdmin && (
           <NavGroup title="ADMIN">
