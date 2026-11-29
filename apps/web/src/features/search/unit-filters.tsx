@@ -18,6 +18,8 @@ export interface UnitFilterValues {
 export function UnitFilters(props: {
   value: UnitFilterValues;
   onChange: (patch: UnitFilterValues) => void;
+  /** The calendar picks its days itself, so it leaves the event-day range out. */
+  eventRange?: boolean;
 }) {
   const active = usePeriods().data?.find((p) => p.isActive);
   const structure = useStructure(active?.id).data;
@@ -60,22 +62,26 @@ export function UnitFilters(props: {
           ))}
         </select>
       </FilterField>
-      <FilterField label="Acara dari">
-        <Input
-          type="date"
-          className={filterControlClass}
-          value={value.eventFrom ?? ''}
-          onChange={(e) => props.onChange({ eventFrom: e.target.value || undefined })}
-        />
-      </FilterField>
-      <FilterField label="Acara sampai">
-        <Input
-          type="date"
-          className={filterControlClass}
-          value={value.eventTo ?? ''}
-          onChange={(e) => props.onChange({ eventTo: e.target.value || undefined })}
-        />
-      </FilterField>
+      {props.eventRange !== false && (
+        <>
+          <FilterField label="Acara dari">
+            <Input
+              type="date"
+              className={filterControlClass}
+              value={value.eventFrom ?? ''}
+              onChange={(e) => props.onChange({ eventFrom: e.target.value || undefined })}
+            />
+          </FilterField>
+          <FilterField label="Acara sampai">
+            <Input
+              type="date"
+              className={filterControlClass}
+              value={value.eventTo ?? ''}
+              onChange={(e) => props.onChange({ eventTo: e.target.value || undefined })}
+            />
+          </FilterField>
+        </>
+      )}
     </>
   );
 }

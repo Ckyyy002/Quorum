@@ -110,7 +110,10 @@ export class ProkerService {
     );
     if (!created) throw new ConflictException(NAME_TAKEN);
     this.events.emit(ProkerCreated.event, new ProkerCreated(created.id));
-    return this.get(created.id);
+    return {
+      ...(await this.get(created.id)),
+      eventClashes: await this.clashes(created.id, eventDate),
+    };
   }
 
   /** A new type or event date moves the open checklist items in the same transaction (US-3.4 AC1). */
@@ -132,7 +135,13 @@ export class ProkerService {
         new ProkerEventDateChanged(id, eventDate),
       );
     }
-    return this.get(id);
+    const setsDate = dto.eventDate ? eventDate : undefined;
+    return { ...(await this.get(id)), eventClashes: await this.clashes(id, setsDate) };
+  }
+
+  /** US-8.5 AC4: other proker on the day just set. Only a warning: the save already succeeded. */
+  private clashes(id: string, eventDate: Date | null | undefined) {
+    return eventDate ? this.prokers.sameDay(id, eventDate) : Promise.resolve([]);
   }
 
   /** US-3.4 AC2: ticking an item that is already done changes nothing (idempotent). */

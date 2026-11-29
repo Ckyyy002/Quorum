@@ -17,6 +17,7 @@ PostgreSQL
 
 Side modules: Upload (local disk), EventEmitter → Notification/Mail (Nodemailer → Mailpit in dev),
 Scheduler (@nestjs/schedule for reminders and summaries)
+Read-only views across modules: Dashboard (US-9), Calendar (US-8.5); each has its own repository and pure domain.
 ```
 
 ## Module layout (per module)
@@ -108,9 +109,9 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/biros/:id/overview` — Admin, Ketua, Sekjen Bidang (K), D, Biro lead of the biro — members and executed proker with progress (US-3.5)
 - `GET|POST /api/v1/memberships`, `PATCH /memberships/:id` (replaces position + unit), `POST /memberships/:id/end` — Admin
 - `GET /api/v1/prokers?q&departmentId&biroId&status&type&periodId` — any logged-in user (Guest too) — public summary (no members, `department.period.isActive` so the web shows a past proker read-only); active period by default
-- `POST /api/v1/departments/:id/prokers` — Dept lead (D) — create (400 biro/PIC outside dept, 409 name taken); emits `proker.created`
+- `POST /api/v1/departments/:id/prokers` — Dept lead (D) — create (400 biro/PIC outside dept, 409 name taken); emits `proker.created`; returns `eventClashes` (US-8.5 AC4)
 - `GET /api/v1/prokers/:id` — any member (Guest → 403) — detail with PIC, committee (PIC first as Ketua Pelaksana), checklist with `overdue`, `progress` (`done/total/overdue/next`), `needsPic`
-- `PATCH /api/v1/prokers/:id` — Ketua, D, B, P — name, description, type, event date (`YYYY-MM-DD`, WIB), budget; a new type/date moves open checklist items in the same transaction
+- `PATCH /api/v1/prokers/:id` — Ketua, D, B, P — name, description, type, event date (`YYYY-MM-DD`, WIB), budget; a new type/date moves open checklist items in the same transaction; a sent event date returns `eventClashes` (other live, not cancelled proker that day; a warning, the save succeeds)
 - `GET /api/v1/prokers/:id/members` — any member — active members of the proker's department (PIC and committee picker)
 - `PATCH /api/v1/prokers/:id/assignment` — D — executing biro + PIC (`null` clears); emits `proker.pic-assigned`
 - `DELETE /api/v1/prokers/:id` — D — soft delete (409 once the proposal is APPROVED or later)
@@ -143,6 +144,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/meetings/:id/attendance/token` — organizer — `{ token, expiresAt }`, token = `<exp ms>.<HMAC-SHA256(qrSecret, meetingId.exp)>`, 60 s; 409 when closed
 - `POST /api/v1/meetings/:id/check-in` `{token}` — invitees (`attendance:check-in`) — 201 PRESENT/QR; 400 expired/invalid token, closed, > 30 min early; 409 second check-in (unique)
 - `PUT /api/v1/meetings/:id/attendance/:membershipId` `{status: PRESENT|EXCUSED, note?}` — organizer — manual mark (upsert, method MANUAL); 400 not invited; 409 cancelled
+- `GET /api/v1/calendar?from&to&kesekjenanId&departmentId&kind=PROKER|MEETING` — any member + Admin (`calendar:view`) — US-8.5: `{ prokers, meetings, clashDays }`; inclusive WIB days, at most 42 (else 400); meetings only invited/organized unless `seesAllMeetings` (Ketua, Sekjen Adm, Admin); `clashDays` counts every live proker of the cabinet, ignoring the filters; cancelled proker and meetings left out
 - `GET /api/v1/dashboard/me` — any logged-in user — "Perlu tindakanmu": documents whose next step is mine (`nextStepFor`: the same policy rule + workflow transition the endpoint would run), open/overdue tasks + 5 nearest, next 3 meetings
 - `GET /api/v1/dashboard/organization` — Admin, Ketua, every Sekjen (`dashboard:organization`; kesekjenan narrowed by `documentVisibility`) — US-9.1 per department: proker by status + checklist, late documents, attendance % this WIB month
 - `GET /api/v1/dashboard/department/:id` — `department:overview` — US-9.2: proker per biro, overdue tasks (per member), late documents, attendance % per member this month

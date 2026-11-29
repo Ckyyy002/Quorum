@@ -10,6 +10,7 @@ import { PolicyModule } from './policy/policy.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProkerModule } from './proker/proker.module';
 import { TaskModule } from './task/task.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DocumentModule } from './document/document.module';
 import { MeetingModule } from './meeting/meeting.module';
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module';
     DocumentModule,
     MeetingModule,
     NotificationModule,
+    CalendarModule,
     DashboardModule,
     AuthModule,
   ],

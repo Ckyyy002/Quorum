@@ -18,19 +18,24 @@
 | Story | Status | Notes |
 | --- | --- | --- |
 | US-1 Auth | Done (PR #31, #58, #68) | 1.1–1.6 done (API + web); 1.2 AC3 rate limit (Should) skipped |
-| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure in review (`feat/QRM-02-05-copy-and-archives`) |
+| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70) |
 | US-3 Proker | Done (PR #37, #38, #39) | API + web: proker list/create/detail, assignment, status, checklist ticking, committee editor; overview pages Departemenku / Kesekjenanku / Biroku; 3.10 evaluation (PR #69) |
 | US-4 Tasks | Done (PR #42) | API: task CRUD, status moves, board, `GET /me/tasks`, `task.assigned` event (no email yet). Web: board on proker detail (drag-and-drop + buttons), Tugasku page. 4.6 comments (Could) not started |
 | US-5 Proposal & LPJ | Done (PR #47 API, #49 web) | 5.1–5.8 API + web. Pengesahan → Archived not yet clicked in the browser (needs the Ketua login) |
 | US-6 Meetings + minutes | Done (PR #52, #53 API, #54 web) | Web not yet clicked through in a browser. Extra-invitee picker not built (API only) |
 | US-7 QR attendance | Done (#9) | 7.1–7.3 + 7.4 recap in the meeting detail, API + web. Not yet clicked through in a browser |
-| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives in review (`feat/QRM-02-05-copy-and-archives`); 8.5 calendar (Should) and tracker CSV not started |
+| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar in review (PR #71); tracker CSV not started |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Not yet clicked through in a browser |
 
 ## Done
-- US-2.5 + US-8.3 (`feat/QRM-02-05-copy-and-archives`): `CreatePeriodWithCopyDto.copyFromPeriodId` →
+- US-8.5 (PR #71, `feat/QRM-08-05-calendar`): `CalendarModule` (`domain/calendar.ts`: `rangeProblem` max 42 days,
+  `clashDays`), `GET /calendar`, rule `calendar:view`, `seesAllMeetings()` shared with `meeting:view`;
+  `ProkerRepository.sameDay` → `eventClashes` on proker create/update. Web: `/kalender` (month/week grid,
+  `calendar-dates.ts`), `ClashWarning` on the proker page (create passes it through navigation state). Clicked through as
+  QA4 Kadep STI (`qa4-kadep@quorum.test`, dev DB only): clash warning on edit, month and week views with the clash flag.
+- US-2.5 + US-8.3 (PR #70): `CreatePeriodWithCopyDto.copyFromPeriodId` →
   `OrgRepository.createPeriodFrom` (one interactive transaction); `GET /documents?periodId=` (past period → ARCHIVED only);
   `PROKER_SUMMARY.department.period.isActive`. Web: "Struktur awal" select in `PeriodForm`, `/arsip`
   (`features/search/archive-page.tsx`), `prokerRights` gives nothing for a past period. Not yet clicked through in a browser.
@@ -142,7 +147,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e): statements 99.12%, branches 89.12% (reported, not enforced), functions 99.73%, lines 99.66%.
+- api (Jest, unit + e2e): statements 99.14%, branches 89.12% (reported, not enforced), functions 99.73%, lines 99.67%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -219,6 +224,9 @@
 
 - US-2.5 / 8.3 (chosen, tell the user if wrong): a copy replaces the three default kesekjenan; the new period is not
   activated; the archive shows every live proker of the past period but only ARCHIVED documents, to any member and Admin.
+- US-8.5 (chosen, tell the user if wrong): clash = more than one live, not cancelled proker on a WIB day anywhere in the
+  cabinet, flagged even when the view is filtered; cancelled meetings are hidden; a unit filter matches meetings of that
+  unit (department filter also its biros); BPH/Kabinet meetings disappear under a unit filter; Admin sees the calendar.
 
 ## Open questions / blockers
 - (none)

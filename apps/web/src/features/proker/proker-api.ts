@@ -168,17 +168,28 @@ function useProkerMutation<TInput, TResult = unknown>(fn: (input: TInput) => Pro
   });
 }
 
+/** US-8.5 AC4: other proker on the event day just saved; a warning only, the save succeeded. */
+export interface EventClash {
+  id: string;
+  name: string;
+  department: UnitRef;
+}
+
+type Saved = ProkerDetail & { eventClashes: EventClash[] };
+
 export const useCreateProker = () =>
   useProkerMutation(
     async ({
       departmentId,
       ...input
     }: ProkerInput & { departmentId: string; biroId?: string; picMembershipId?: string }) =>
-      (await api.post<ProkerDetail>(`/departments/${departmentId}/prokers`, input)).data,
+      (await api.post<Saved>(`/departments/${departmentId}/prokers`, input)).data,
   );
 
 export const useUpdateProker = (id: string) =>
-  useProkerMutation((input: Partial<ProkerInput>) => api.patch(`/prokers/${id}`, input));
+  useProkerMutation(
+    async (input: Partial<ProkerInput>) => (await api.patch<Saved>(`/prokers/${id}`, input)).data,
+  );
 
 export const useAssignProker = (id: string) =>
   useProkerMutation((input: { biroId: string | null; picMembershipId: string | null }) =>
