@@ -1,4 +1,4 @@
-import { render } from './templates';
+import { documentName, render } from './templates';
 
 describe('render', () => {
   it('fills the subject and wraps the body in the layout with a link', () => {
@@ -40,5 +40,16 @@ describe('render', () => {
 
     expect(mail.subject).toBe('Undangan rapat: Rapat biro');
     expect(mail.html).toContain('<li>Evaluasi — output: Daftar perbaikan</li>');
+  });
+});
+
+describe('documentName', () => {
+  it('puts the type before a title that lacks it', () => {
+    expect(documentName('Proposal', 'Bluecamp')).toBe('Proposal Bluecamp');
+  });
+
+  it('keeps a title that already starts with the type, in any case', () => {
+    expect(documentName('Proposal', 'Proposal Bluecamp')).toBe('Proposal Bluecamp');
+    expect(documentName('LPJ', 'lpj Bluecamp')).toBe('lpj Bluecamp');
   });
 });
