@@ -7,6 +7,7 @@ import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { LoginAttemptStore } from './login-attempt.store';
 import { JwtStrategy } from './jwt.strategy';
 import { PasswordResetRepository } from './password-reset.repository';
 import { RefreshTokenRepository } from './refresh-token.repository';
@@ -28,6 +29,7 @@ import { RefreshTokenRepository } from './refresh-token.repository';
     AuthService,
     RefreshTokenRepository,
     PasswordResetRepository,
+    LoginAttemptStore,
     JwtStrategy,
     // Global: every route in every module needs a valid access token unless marked @Public().
     { provide: APP_GUARD, useClass: JwtAuthGuard },
