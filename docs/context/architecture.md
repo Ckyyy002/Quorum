@@ -99,7 +99,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/auth/reset-password` — public — token + new password → 200, every refresh token revoked; invalid/used/expired → 400
 - `GET /api/v1/me` — any logged-in user — profile + active membership (position, role group, kesekjenan, department, biro, covered kesekjenan, PIC proker); `membership: null` = Guest
 - `GET /api/v1/users?q=` — Admin — user picker (name, email, NRP), paginated
-- `GET /api/v1/periods` — any member — list; `POST`, `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
+- `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
 - `POST /api/v1/departments`, `PATCH|DELETE /departments/:id`, `POST /departments/:id/biros`, `PATCH|DELETE /biros/:id` — Admin — 409 on duplicate code or when in use
@@ -107,7 +107,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/kesekjenan/:id/overview` — Admin, Ketua, Sekjen Bidang (K) — departments with leaders, counts and proker progress
 - `GET /api/v1/biros/:id/overview` — Admin, Ketua, Sekjen Bidang (K), D, Biro lead of the biro — members and executed proker with progress (US-3.5)
 - `GET|POST /api/v1/memberships`, `PATCH /memberships/:id` (replaces position + unit), `POST /memberships/:id/end` — Admin
-- `GET /api/v1/prokers?q&departmentId&biroId&status&type&periodId` — any logged-in user (Guest too) — public summary (no members); active period by default
+- `GET /api/v1/prokers?q&departmentId&biroId&status&type&periodId` — any logged-in user (Guest too) — public summary (no members, `department.period.isActive` so the web shows a past proker read-only); active period by default
 - `POST /api/v1/departments/:id/prokers` — Dept lead (D) — create (400 biro/PIC outside dept, 409 name taken); emits `proker.created`
 - `GET /api/v1/prokers/:id` — any member (Guest → 403) — detail with PIC, committee (PIC first as Ketua Pelaksana), checklist with `overdue`, `progress` (`done/total/overdue/next`), `needsPic`
 - `PATCH /api/v1/prokers/:id` — Ketua, D, B, P — name, description, type, event date (`YYYY-MM-DD`, WIB), budget; a new type/date moves open checklist items in the same transaction
@@ -131,7 +131,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `PUT /api/v1/tasks/:id/evidence` — D, B, P, assignee — multipart `evidenceUrl` and/or `file` (400 neither / bad type, 413 > 10 MB); DONE needs it (ADR-0005)
 - `GET /api/v1/tasks/:id/evidence/file` — any member — download (attachment)
 - `PUT /api/v1/prokers/:id/checklist/:key/evidence`, `GET …/evidence/file` — D, B, P / any member — same for checklist items; a tick needs a link or file
-- `GET /api/v1/documents?q&type&status&kesekjenanId&departmentId&prokerId&late&eventFrom&eventTo&sort` — any member — US-8.2 search; visibility applied in SQL (`documentVisibility`)
+- `GET /api/v1/documents?q&type&status&kesekjenanId&departmentId&prokerId&periodId&late&eventFrom&eventTo&sort` — any member — US-8.2 search; visibility applied in SQL (`documentVisibility`); a past `periodId` lists only ARCHIVED documents (US-8.3)
 - `GET /api/v1/tracker?q&kesekjenanId&departmentId&eventFrom&eventTo` — Ketua, Sekjen Bidang/Adm/Keu, Dept lead, Admin — US-8.4: per proker in scope the proposal/LPJ stage, next open deadline, `late`; nearest deadline first (sorted in memory)
 - `POST /api/v1/meetings` — by type (`meeting:schedule`, checked in the service because type and unit come from the body): BPH/KABINET any BPH member; KESEKJENAN its Sekjen Bidang; DEPARTEMEN D; BIRO B; PROKER D or P — 400 missing unit id / agenda < 24 h without urgent + reason / unknown extra invitee; emits `meeting.scheduled`
 - `GET /api/v1/meetings/:id` — invitees, organizer, Ketua, Sekjen Adm — agenda, invitations, `attendanceOpen`, `attendances` (US-7.4 recap; never `qrSecret`)
