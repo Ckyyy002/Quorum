@@ -18,7 +18,7 @@
 | Story | Status | Notes |
 | --- | --- | --- |
 | US-1 Auth | Done (PR #31, #58, #68) | 1.1–1.6 done (API + web); 1.2 AC3 login rate limit (PR #73) |
-| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70) |
+| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70); US-2.10 deactivate accounts in review (`feat/QRM-02-10-deactivate-account`) |
 | US-3 Proker | Done (PR #37, #38, #39) | API + web: proker list/create/detail, assignment, status, checklist ticking, committee editor; overview pages Departemenku / Kesekjenanku / Biroku; 3.10 evaluation (PR #69) |
 | US-4 Tasks | Done (PR #42) | API: task CRUD, status moves, board, `GET /me/tasks`, `task.assigned` event (no email yet). Web: board on proker detail (drag-and-drop + buttons), Tugasku page. 4.6 comments (Could) not started |
 | US-5 Proposal & LPJ | Done (PR #47 API, #49 web) | 5.1–5.8 API + web. Clicked through draft → review → pengesahan → Kaprodi → signed → archive (29 Nov) |
@@ -30,6 +30,10 @@
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
+- US-2.10 (`feat/QRM-02-10-deactivate-account`): `users/domain/account-status.ts` (`deactivateProblem`, `reactivateProblem`),
+  `UsersRepository.deactivate` (one transaction: flag, revoke refresh tokens, `endMemberships` now shared with
+  `MembershipRepository.end`), `POST /users/:id/deactivate|reactivate`, login 403. Web: `/admin/akun`
+  (`features/org/accounts-page.tsx`, inline confirm, no button on your own row), login shows the 403 message. Clicked through.
 - Browser QA fixes (`fix/qa-click-through`): `DecisionDto` 10-character note only for RETURN (`ValidateBy`; an approval
   note "RAB wajar" was a 400), `documentName()` in `notification/templates.ts` (no "Proposal Proposal …" subject; template key
   `docName` because `name` is the recipient), proposal submit disabled until the RAB exists, receipt upload disabled until the
@@ -155,7 +159,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e): statements 99.15%, branches 89.21% (reported, not enforced), functions 99.74%, lines 99.67%.
+- api (Jest, unit + e2e): statements 99.17%, branches 89.26% (reported, not enforced), functions 99.74%, lines 99.68%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -233,6 +237,8 @@
 - US-8.5 (chosen, tell the user if wrong): clash = more than one live, not cancelled proker on a WIB day anywhere in the
   cabinet, flagged even when the view is filtered; cancelled meetings are hidden; a unit filter matches meetings of that
   unit (department filter also its biros); BPH/Kabinet meetings disappear under a unit filter; Admin sees the calendar.
+- US-2.10 (chosen, tell the user if wrong): an access token already issued stays valid up to 15 min, but the account
+  has no membership left, so the policy treats it as a Guest at once; reactivation does not restore jabatan.
 
 ## Open questions / blockers
 - (none)
