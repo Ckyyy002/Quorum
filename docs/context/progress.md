@@ -24,12 +24,14 @@
 | US-5 Proposal & LPJ | Done (PR #47 API, #49 web) | 5.1–5.8 API + web. Pengesahan → Archived not yet clicked in the browser (needs the Ketua login) |
 | US-6 Meetings + minutes | Done (PR #52, #53 API, #54 web) | Web not yet clicked through in a browser. Extra-invitee picker not built (API only) |
 | US-7 QR attendance | Done (#9) | 7.1–7.3 + 7.4 recap in the meeting detail, API + web. Not yet clicked through in a browser |
-| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar in review (PR #71); tracker CSV not started |
+| US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar (PR #71); tracker CSV in review (`feat/QRM-08-04-tracker-csv`) |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Not yet clicked through in a browser |
 
 ## Done
+- US-8.4 CSV (`feat/QRM-08-04-tracker-csv`): `GET /tracker/export`, `csvCell` + `trackerCsv` in `document/domain/tracker.ts`,
+  `wibYmd` in `common/wib.ts`; web "Unduh CSV" on the tracker page (reuses `downloadEvidence`). Not clicked in a browser.
 - US-8.5 (PR #71, `feat/QRM-08-05-calendar`): `CalendarModule` (`domain/calendar.ts`: `rangeProblem` max 42 days,
   `clashDays`), `GET /calendar`, rule `calendar:view`, `seesAllMeetings()` shared with `meeting:view`;
   `ProkerRepository.sameDay` → `eventClashes` on proker create/update. Web: `/kalender` (month/week grid,
@@ -147,7 +149,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e): statements 99.14%, branches 89.12% (reported, not enforced), functions 99.73%, lines 99.67%.
+- api (Jest, unit + e2e): statements 99.15%, branches 89.18% (reported, not enforced), functions 99.74%, lines 99.67%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -202,7 +204,7 @@
   not started yet; the organizer is always invited.
 - US-8 (decided by the user): `?q=` is ILIKE + pg_trgm (ADR-0006); the document date filter uses the proker event
   day; the tracker is open to Ketua, Sekjen Bidang (own kesekjenan), Sekjen Adm/Keu (covered + uncovered), Dept
-  lead (own department) and Admin. CSV export (Should) skipped.
+  lead (own department) and Admin. CSV (chosen): enum codes as values, not Indonesian labels; dates as WIB `YYYY-MM-DD`.
 - US-5 (chosen, tell the user if wrong): a draft may be created without a file but needs one to be submitted; a
   PROPOSAL needs budget > 0 and a funding source to be submitted, an LPJ may report 0; an LPJ can be submitted
   once the event day has ended (WIB); Sekjen Bidang and every member of the department see drafts.
