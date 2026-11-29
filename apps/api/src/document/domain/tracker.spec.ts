@@ -1,5 +1,5 @@
-import { wibDay } from '../../common/wib';
-import { compareTrackerRows, trackerRow } from './tracker';
+import { wibDay, wibYmd } from '../../common/wib';
+import { compareTrackerRows, csvCell, trackerCsv, trackerRow } from './tracker';
 
 const now = new Date('2026-12-05T03:00:00Z'); // 5 Dec 2026, 10:00 WIB
 
@@ -68,5 +68,62 @@ describe('compareTrackerRows', () => {
     const sorted = [...rows].sort(compareTrackerRows);
 
     expect(sorted).toEqual([rows[3], rows[1], rows[0], rows[2]]);
+  });
+});
+
+describe('csvCell', () => {
+  it('leaves plain text alone and quotes commas, quotes and newlines', () => {
+    expect(csvCell('Bluecamp')).toBe('Bluecamp');
+    expect(csvCell('Bakti, Sosial')).toBe('"Bakti, Sosial"');
+    expect(csvCell('The "Big" One')).toBe('"The ""Big"" One"');
+    expect(csvCell('line1\nline2')).toBe('"line1\nline2"');
+  });
+
+  it('defuses a cell a spreadsheet would run as a formula', () => {
+    expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
+    expect(csvCell('+62')).toBe("'+62");
+    expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+  });
+});
+
+describe('trackerCsv', () => {
+  it('writes a BOM, the header and one CRLF line per row with WIB days', () => {
+    // Arrange
+    const row = {
+      name: 'Bluecamp',
+      status: 'PLANNED',
+      eventDate: wibDay('2026-12-20'),
+      department: { name: 'SRD' },
+      proposal: { id: 'p', status: 'IN_REVIEW' as const },
+      lpj: null,
+      nextDeadline: { step: 'PENGESAHAN', dueDate: wibDay('2026-12-05') },
+      late: true,
+    };
+
+    // Act
+    const csv = trackerCsv([row], wibYmd);
+
+    // Assert
+    const [header, line, end] = csv.split('\r\n');
+    expect(header?.startsWith('﻿Proker,Departemen,')).toBe(true);
+    expect(line).toBe('Bluecamp,SRD,2026-12-20,PLANNED,IN_REVIEW,,PENGESAHAN,2026-12-05,ya');
+    expect(end).toBe('');
+  });
+
+  it('leaves the cells of a proker without date, documents or deadline empty', () => {
+    const row = {
+      name: 'Draft idea',
+      status: 'PLANNED',
+      eventDate: null,
+      department: { name: 'IA' },
+      proposal: null,
+      lpj: null,
+      nextDeadline: null,
+      late: false,
+    };
+
+    const line = trackerCsv([row], wibYmd).split('\r\n')[1];
+
+    expect(line).toBe('Draft idea,IA,,PLANNED,,,,,tidak');
   });
 });
