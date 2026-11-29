@@ -64,6 +64,7 @@ export class VerificationRepository {
   async list(
     filter: { status?: VerificationStatus; batchYear?: number; q?: string },
     page: { skip: number; take: number },
+    orderBy: Prisma.StudentVerificationOrderByWithRelationInput,
   ) {
     const where: Prisma.StudentVerificationWhereInput = {
       status: filter.status,
@@ -79,7 +80,7 @@ export class VerificationRepository {
       this.prisma.studentVerification.findMany({
         where,
         include: WITH_USER,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         ...page,
       }),
       this.prisma.studentVerification.count({ where }),

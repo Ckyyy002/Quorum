@@ -145,6 +145,22 @@ describe('Mahasiswa TC verification (e2e)', () => {
     expect((me.body as { isMahasiswaTc: boolean }).isMahasiswaTc).toBe(false);
   });
 
+  it('sorts the list by batch year when asked', async () => {
+    const a = await guest();
+    const b = await guest();
+    await ask(a.token, { nrp: '5025241011', batchYear: 2022 }).expect(201);
+    await ask(b.token, { nrp: '5025241012', batchYear: 2020 }).expect(201);
+
+    const res = await http()
+      .get('/api/v1/verifications?sort=batchYear:asc')
+      .set(bearer(adminToken))
+      .expect(200);
+
+    expect((res.body as { data: { batchYear: number }[] }).data.map((v) => v.batchYear)).toEqual([
+      2020, 2022,
+    ]);
+  });
+
   it('refuses a second pending request, a taken NRP and a decision in the wrong state with 409', async () => {
     const a = await guest();
     const b = await guest();
@@ -152,7 +168,9 @@ describe('Mahasiswa TC verification (e2e)', () => {
 
     await ask(a.token).expect(409);
     await ask(b.token).expect(409); // the same NRP is in a's live request
-    await decide(asked.id, 'revoke', reason).expect(409); // never approved
+    const neverApproved = await decide(asked.id, 'revoke', reason);
+    expect(neverApproved.status).toBe(409);
+    expect((neverApproved.body as ErrorBody).message).toBe('A PENDING request cannot be revoked');
     await decide(asked.id, 'approve').expect(200);
     await decide(asked.id, 'approve').expect(409);
     await ask(a.token, { ...body, nrp: '5025241002' }).expect(409); // verified already
@@ -196,6 +214,7 @@ describe('Mahasiswa TC verification (e2e)', () => {
       .set(bearer(adminToken))
       .expect(200);
     expect((list.body as { data: Verification[] }).data.map((v) => v.user.id)).toEqual([user.id]);
+    await http().get('/api/v1/verifications?sort=nrp:asc').set(bearer(adminToken)).expect(400);
     await http().get('/api/v1/verifications').set(bearer(token)).expect(403);
     await decide(asked.id, 'approve', {}, token).expect(403);
     await http().get('/api/v1/verifications').expect(401);
