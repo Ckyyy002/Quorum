@@ -20,7 +20,7 @@ import {
 } from './domain/audience';
 import { MailService } from './mail.service';
 import { NotificationRepository } from './notification.repository';
-import { render, type MessageKind } from './templates';
+import { documentName, render, type MessageKind } from './templates';
 
 const WIB = 'Asia/Jakarta';
 const formatDay = (d: Date) =>
@@ -148,8 +148,8 @@ export class NotificationListener {
         uniqueRecipients(who[audience], e.actorId),
         'documentStep',
         {
-          type: d.type === 'LPJ' ? 'LPJ' : 'Proposal',
-          title: d.title,
+          // Not `name`: that key is the recipient's name in every template ("Halo {{name}}").
+          docName: documentName(d.type === 'LPJ' ? 'LPJ' : 'Proposal', d.title),
           proker: d.proker,
           headline: DOCUMENT_HEADLINE[e.to],
           // The reviewer's note matters to the drafters of a returned document.

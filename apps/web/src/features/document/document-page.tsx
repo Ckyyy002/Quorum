@@ -137,6 +137,7 @@ function Actions({ me, proker, doc }: { me: Me; proker: ProkerDetail; doc: Docum
     );
   }
 
+  const needsRab = doc.type === 'PROPOSAL' && doc.rabLines.length === 0;
   const any = Object.values(rights).some(Boolean);
   if (!any) return null;
   return (
@@ -149,6 +150,9 @@ function Actions({ me, proker, doc }: { me: Me; proker: ProkerDetail; doc: Docum
         )}
         {rights.submit && (
           <Button
+            // US-13: a proposal is submitted with its RAB; say so here instead of answering with a 400.
+            disabled={needsRab}
+            title={needsRab ? 'Isi RAB dulu sebelum mengajukan' : undefined}
             onClick={simple(
               'submit',
               'Belum bisa diajukan: LPJ hanya setelah hari acara, dan proposal Proyek Besar butuh Sekben dan Kadiv di panitia.',
