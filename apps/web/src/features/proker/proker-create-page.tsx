@@ -62,7 +62,10 @@ export function ProkerCreatePage() {
               ...(biroId && { biroId }),
               ...(picId && { picMembershipId: picId }),
             });
-            void navigate(`/proker/${created.id}`);
+            // The detail page shows the clash warning (US-8.5 AC4).
+            void navigate(`/proker/${created.id}`, {
+              state: { eventClashes: created.eventClashes },
+            });
           } catch (e) {
             setError(prokerErrorMessage(e, 'Nama proker sudah dipakai di departemen ini.'));
           }

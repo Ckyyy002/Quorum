@@ -88,6 +88,21 @@ type Written<T> = Promise<T | null>;
 export class ProkerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Live, not cancelled proker of the active period with this event day, except `id` (US-8.5 AC4). */
+  sameDay(id: string, eventDate: Date) {
+    return this.prisma.proker.findMany({
+      where: {
+        id: { not: id },
+        eventDate,
+        deletedAt: null,
+        status: { not: 'CANCELLED' },
+        department: { period: { isActive: true } },
+      },
+      select: { id: true, name: true, department: { select: { id: true, name: true } } },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async list(
     filter: ProkerFilter,
     page: { skip: number; take: number },
