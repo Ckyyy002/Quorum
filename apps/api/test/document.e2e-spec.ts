@@ -479,6 +479,14 @@ describe('Documents (e2e)', () => {
       await step(adm.token, doc.id, 'review', { decision: 'MAYBE' }).expect(400);
     });
 
+    it('accepts an approval with a short note (the 10-character rule is for returns only)', async () => {
+      const doc = await proposalAt('IN_REVIEW');
+
+      await step(keu.token, doc.id, 'review', { decision: 'APPROVE', note: 'RAB wajar' }).expect(
+        200,
+      );
+    });
+
     it('returns to REVISION, keeps the note and needs both reviews again after re-submission', async () => {
       // Arrange
       const doc = await proposalAt('IN_REVIEW');
