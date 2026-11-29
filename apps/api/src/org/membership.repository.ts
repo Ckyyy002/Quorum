@@ -3,6 +3,26 @@ import { isUniqueViolation } from '../common/prisma-errors';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * The writes that end memberships (US-2.4), shared by "end membership" and account deactivation (US-2.10). Runs
+ * inside the caller's transaction: the membership ends, it stops being PIC (the proker then "needs PIC"), leaves
+ * every committee (and so the default invitees of its meetings), and its unfinished tasks need a new assignee;
+ * DONE tasks keep who did them.
+ */
+export async function endMemberships(tx: Prisma.TransactionClient, ids: string[]): Promise<void> {
+  const mine = { in: ids };
+  await tx.membership.updateMany({
+    where: { id: mine, endedAt: null },
+    data: { endedAt: new Date() },
+  });
+  await tx.proker.updateMany({ where: { picMembershipId: mine }, data: { picMembershipId: null } });
+  await tx.prokerCommitteeMember.deleteMany({ where: { membershipId: mine } });
+  await tx.task.updateMany({
+    where: { assigneeMembershipId: mine, status: { not: 'DONE' } },
+    data: { assigneeMembershipId: null },
+  });
+}
+
 export const MEMBERSHIP_INCLUDE = {
   user: { select: { id: true, name: true, email: true, nrp: true, avatarFileId: true } },
   department: { select: { id: true, name: true, code: true, kind: true } },
@@ -117,27 +137,12 @@ export class MembershipRepository {
     }
   }
 
-  /** Ends the membership, clears it as PIC and open-task assignee, and removes it from committees in one transaction; a proker with no PIC "needs PIC" (US-2.4). */
-  async end(id: string) {
-    const [membership] = await this.prisma.$transaction([
-      this.prisma.membership.update({
-        where: { id },
-        data: { endedAt: new Date() },
-        include: MEMBERSHIP_INCLUDE,
-      }),
-      this.prisma.proker.updateMany({
-        where: { picMembershipId: id },
-        data: { picMembershipId: null },
-      }),
-      // Someone who left is no longer on any committee (and so not a default invitee of its meetings).
-      this.prisma.prokerCommitteeMember.deleteMany({ where: { membershipId: id } }),
-      // Their unfinished tasks need a new assignee; DONE tasks keep who did them.
-      this.prisma.task.updateMany({
-        where: { assigneeMembershipId: id, status: { not: 'DONE' } },
-        data: { assigneeMembershipId: null },
-      }),
-    ]);
-    return membership;
+  /** Ends the membership with everything that goes with it (`endMemberships`), in one transaction (US-2.4). */
+  end(id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await endMemberships(tx, [id]);
+      return tx.membership.findUniqueOrThrow({ where: { id }, include: MEMBERSHIP_INCLUDE });
+    });
   }
 
   /** For GET /me: the active membership in the active period, with its units and the proker I lead. */
