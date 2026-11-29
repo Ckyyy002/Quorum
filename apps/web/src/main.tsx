@@ -9,6 +9,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from '@/features/auth/password-
 import { RegisterPage } from '@/features/auth/register-page';
 import { GuestOnly, RequireAdmin, RequireAuth } from '@/features/auth/route-guards';
 import { AccountsPage } from '@/features/org/accounts-page';
+import { VerificationsPage } from '@/features/verification/verifications-page';
 import { AnggotaPage } from '@/features/org/anggota-page';
 import {
   BiroOverviewPage,
@@ -76,6 +77,7 @@ const router = createBrowserRouter([
               { path: 'struktur', element: <StrukturPage /> },
               { path: 'anggota', element: <AnggotaPage /> },
               { path: 'akun', element: <AccountsPage /> },
+              { path: 'verifikasi', element: <VerificationsPage /> },
             ],
           },
         ],

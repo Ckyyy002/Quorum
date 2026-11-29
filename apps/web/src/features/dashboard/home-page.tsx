@@ -10,6 +10,7 @@ import { POSITION_LABEL, type Position } from '@/features/org/positions';
 import { formatDateTime, formatDay, formatRupiah, STATUS_LABEL } from '@/features/proker/labels';
 import type { ProkerStatus } from '@/features/proker/proker-api';
 import { ProkerTable } from '@/features/proker/progress-table';
+import { VerificationCard } from '@/features/verification/verification-card';
 import { cn } from '@/lib/utils';
 import {
   NEXT_STEP_LABEL,
@@ -51,10 +52,11 @@ export function HomePage() {
             ? `${POSITION_LABEL[m.position as Position]}${unit ? ` · ${unit}` : ''} · Periode ${m.period.name}`
             : user.isAdmin
               ? 'Kamu masuk sebagai Admin Sistem. Mulai dari menu Struktur organisasi.'
-              : 'Kamu belum punya jabatan di periode aktif. Hubungi Admin Sistem.'}
+              : 'Kamu belum punya jabatan di periode aktif.'}
         </p>
       </div>
       {m && <Inbox />}
+      {!m && !user.isAdmin && <VerificationCard verified={user.isMahasiswaTc} />}
       {group === 'DEPT_LEAD' && m?.department && <DepartmentSection id={m.department.id} />}
       {(user.isAdmin || ORGANIZATION_GROUPS.includes(group)) && <OrganizationSection />}
       {(user.isAdmin || BUDGET_GROUPS.includes(group)) && <BudgetSection />}

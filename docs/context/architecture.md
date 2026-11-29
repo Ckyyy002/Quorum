@@ -102,6 +102,10 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/users?q=` — Admin — user picker (name, email, NRP), paginated (also the "Akun pengguna" list; includes `deactivatedAt`)
 - `POST /api/v1/users/:id/deactivate` — Admin — US-2.10: in one transaction sets `deactivatedAt`, revokes every refresh token and ends active memberships (`endMemberships`: PIC cleared, committees left, open tasks unassigned); 400 yourself, 404, 409 already inactive. Login then answers **403**
 - `POST /api/v1/users/:id/reactivate` — Admin — clears `deactivatedAt`; memberships are not restored; 409 when active
+- `GET|POST /api/v1/me/verification` — any logged-in user — US-14.1: my latest Mahasiswa TC request (empty body when none) / a new one `{nrp, batchYear}`; 400 bad NRP or batch (2000 … this year), 409 functionary, pending, verified or NRP of another account
+- `GET /api/v1/verifications?status&batchYear&q&page` — Admin (`verification:manage`) — US-14.2 list; `q` on name or NRP
+- `POST /api/v1/verifications/:id/approve|reject|revoke` — Admin — `decide()` transitions; reject/revoke need `{reason}` ≥ 10; approval copies the NRP to the account in the same transaction (409 if taken meanwhile); emits `verification.decided` → email to the applicant
+- `GET /api/v1/me` also returns `isMahasiswaTc` (active membership or an APPROVED verification)
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use

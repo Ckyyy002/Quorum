@@ -18,7 +18,7 @@
 | Story | Status | Notes |
 | --- | --- | --- |
 | US-1 Auth | Done (PR #31, #58, #68) | 1.1–1.6 done (API + web); 1.2 AC3 login rate limit (PR #73) |
-| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70); US-2.10 deactivate accounts in review (`feat/QRM-02-10-deactivate-account`) |
+| US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70); US-2.10 deactivate accounts (PR #75) |
 | US-3 Proker | Done (PR #37, #38, #39) | API + web: proker list/create/detail, assignment, status, checklist ticking, committee editor; overview pages Departemenku / Kesekjenanku / Biroku; 3.10 evaluation (PR #69) |
 | US-4 Tasks | Done (PR #42) | API: task CRUD, status moves, board, `GET /me/tasks`, `task.assigned` event (no email yet). Web: board on proker detail (drag-and-drop + buttons), Tugasku page. 4.6 comments (Could) not started |
 | US-5 Proposal & LPJ | Done (PR #47 API, #49 web) | 5.1–5.8 API + web. Clicked through draft → review → pengesahan → Kaprodi → signed → archive (29 Nov) |
@@ -27,10 +27,17 @@
 | US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar (PR #71); tracker CSV (PR #72) |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
+| US-14 Mahasiswa TC | In review (#17, `feat/QRM-14-01-student-verification`) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-2.10 (`feat/QRM-02-10-deactivate-account`): `users/domain/account-status.ts` (`deactivateProblem`, `reactivateProblem`),
+- US-14.1/14.2 (`feat/QRM-14-01-student-verification`): migration `student_verification` (StudentVerification, enum
+  VerificationStatus; hand-written partial unique indexes, trgm DROP INDEX lines removed), `users/domain/verification.ts`
+  (`decide`, `requestProblem`, `isMahasiswaTc`, `batchYearProblem`), `VerificationRepository|Service|Controller`, rule
+  `verification:manage`, event `verification.decided` → template `verificationDecided`, `/me.isMahasiswaTc`. Web:
+  `features/verification` (card on the Guest home, `/admin/verifikasi`), header shows "Mahasiswa TC". `qa3-guest` is a
+  verified Mahasiswa TC in the dev DB.
+- US-2.10 (PR #75): `users/domain/account-status.ts` (`deactivateProblem`, `reactivateProblem`),
   `UsersRepository.deactivate` (one transaction: flag, revoke refresh tokens, `endMemberships` now shared with
   `MembershipRepository.end`), `POST /users/:id/deactivate|reactivate`, login 403. Web: `/admin/akun`
   (`features/org/accounts-page.tsx`, inline confirm, no button on your own row), login shows the 403 message. Clicked through.
@@ -159,7 +166,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e): statements 99.17%, branches 89.26% (reported, not enforced), functions 99.74%, lines 99.68%.
+- api (Jest, unit + e2e): statements 99.2%, branches 89.18% (reported, not enforced), functions 99.75%, lines 99.69%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -239,6 +246,9 @@
   unit (department filter also its biros); BPH/Kabinet meetings disappear under a unit filter; Admin sees the calendar.
 - US-2.10 (chosen, tell the user if wrong): an access token already issued stays valid up to 15 min, but the account
   has no membership left, so the policy treats it as a Guest at once; reactivation does not restore jabatan.
+- US-14 (chosen, tell the user if wrong): one row per request (history kept); a request needs no jabatan in the active
+  period; the batch year runs from 2000 to this year; approval copies the NRP to the account; reject and revoke need a
+  reason of ≥ 10 characters; US-14.3 home is built as the department services arrive.
 
 ## Open questions / blockers
 - (none)
