@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -16,6 +18,7 @@ import {
   REFRESH_TOKEN_TTL_MS,
 } from './domain/refresh-token';
 import { PasswordResetRequested } from './auth.events';
+import { LoginAttemptStore } from './login-attempt.store';
 import { RESET_TOKEN_TTL_MS, resetTokenProblem } from './domain/password-reset';
 import type { LoginDto } from './dto/login.dto';
 import type { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
@@ -41,6 +44,7 @@ export class AuthService {
     private readonly resets: PasswordResetRepository,
     private readonly jwt: JwtService,
     private readonly events: EventEmitter2,
+    private readonly attempts: LoginAttemptStore,
   ) {}
 
   async register(dto: RegisterDto): Promise<PublicUser> {
@@ -54,16 +58,27 @@ export class AuthService {
     return user;
   }
 
-  async login(dto: LoginDto): Promise<IssuedTokens> {
+  /** US-1.2. `ip` counts failed attempts (AC3): five wrong passwords in a minute block the next try with 429. */
+  async login(dto: LoginDto, ip: string): Promise<IssuedTokens> {
+    if (this.attempts.isLockedOut(ip)) {
+      throw new HttpException(
+        'Too many failed login attempts; try again in a minute',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const user = await this.users.findByEmailWithPassword(dto.email);
     if (!user) {
       // Hash anyway so "unknown email" takes as long as "wrong password" and cannot be told apart.
       await argon2.hash(dto.password);
+      this.attempts.recordFailure(ip);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
     if (!(await argon2.verify(user.passwordHash, dto.password))) {
+      this.attempts.recordFailure(ip);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
+    // The right password ends the streak; a deactivated account is not a guess, so it does not count.
+    this.attempts.reset(ip);
     if (user.deactivatedAt) throw new UnauthorizedException('Account is deactivated');
 
     // A login starts a new token family; refreshes stay in it.
