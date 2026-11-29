@@ -98,6 +98,8 @@ export interface DocumentSearch {
   type?: Prisma.DocumentWhereInput['type'];
   status?: Prisma.DocumentWhereInput['status'];
   prokerId?: string;
+  /** US-8.3: another period than the active one; only its ARCHIVED documents are listed. */
+  periodId?: string;
   kesekjenanId?: string;
   departmentId?: string;
   eventDate?: { gte?: Date; lte?: Date };
@@ -180,6 +182,17 @@ export class DocumentRepository {
     const where: Prisma.DocumentWhereInput = {
       AND: [
         visibleWhere(visibility),
+        // US-8.3 AC1: a past period is an archive, so only its ARCHIVED documents show (G5).
+        ...(filter.periodId
+          ? [
+              {
+                OR: [
+                  { status: 'ARCHIVED' as const },
+                  { proker: { department: { period: { isActive: true } } } },
+                ],
+              },
+            ]
+          : []),
         {
           deletedAt: null,
           type: filter.type,
@@ -190,7 +203,10 @@ export class DocumentRepository {
             deletedAt: null,
             departmentId: filter.departmentId,
             eventDate: filter.eventDate,
-            department: { period: { isActive: true }, kesekjenanId: filter.kesekjenanId },
+            department: {
+              ...(filter.periodId ? { periodId: filter.periodId } : { period: { isActive: true } }),
+              kesekjenanId: filter.kesekjenanId,
+            },
           },
           ...(filter.lateIfDueBefore && {
             deadlines: {
