@@ -52,7 +52,8 @@ export class CalendarRepository {
       where: { ...LIVE_PROKER, eventDate: { gte: from, lt: before } },
       select: { eventDate: true },
     });
-    return rows.flatMap((r) => (r.eventDate ? [r.eventDate] : []));
+    // The range filter already excludes proker without a date; the type guard only narrows the type.
+    return rows.map((r) => r.eventDate).filter((d): d is Date => d !== null);
   }
 
   /** `userId` null = every meeting (Ketua, Sekjen Adm, Admin); otherwise only invited or organized ones. */

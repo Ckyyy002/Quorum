@@ -136,6 +136,15 @@ describe('Cabinet calendar (e2e)', () => {
     expect(onlyMeetings.meetings).toHaveLength(2);
   });
 
+  it('lets the Admin see proker only, without meetings, when kind=PROKER', async () => {
+    const admin = (await loginAs(app, await createUser(prisma, { isAdmin: true }))).accessToken;
+
+    const result = await calendar(admin, '&kind=PROKER');
+
+    expect(result.prokers).toHaveLength(3);
+    expect(result.meetings).toEqual([]);
+  });
+
   it('returns 400 for a bad range, 401 without a token and 403 for a guest', async () => {
     const guest = (await loginAs(app, await createUser(prisma))).accessToken;
 
