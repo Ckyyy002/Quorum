@@ -10,6 +10,7 @@ import {
   ListTodo,
   LogOut,
   Network,
+  UserCog,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -118,6 +119,7 @@ export function AppShell() {
           <NavGroup title="ADMIN">
             <NavItem to="/admin/struktur" icon={Network} label="Struktur organisasi" />
             <NavItem to="/admin/anggota" icon={Users} label="Anggota & jabatan" />
+            <NavItem to="/admin/akun" icon={UserCog} label="Akun pengguna" />
           </NavGroup>
         )}
         <div className="mt-auto border-t border-white/10 pt-3">
