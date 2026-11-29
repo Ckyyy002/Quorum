@@ -1,5 +1,6 @@
 import {
   Archive,
+  BadgeCheck,
   Building2,
   CalendarDays,
   CalendarRange,
@@ -81,7 +82,9 @@ export function AppShell() {
     ? POSITION_LABEL[position]
     : user.isAdmin
       ? 'Admin Sistem'
-      : 'Belum ada jabatan';
+      : user.isMahasiswaTc
+        ? 'Mahasiswa TC'
+        : 'Belum ada jabatan';
 
   return (
     <div className="flex min-h-svh flex-col md:flex-row">
@@ -120,6 +123,7 @@ export function AppShell() {
             <NavItem to="/admin/struktur" icon={Network} label="Struktur organisasi" />
             <NavItem to="/admin/anggota" icon={Users} label="Anggota & jabatan" />
             <NavItem to="/admin/akun" icon={UserCog} label="Akun pengguna" />
+            <NavItem to="/admin/verifikasi" icon={BadgeCheck} label="Verifikasi Mahasiswa TC" />
           </NavGroup>
         )}
         <div className="mt-auto border-t border-white/10 pt-3">
