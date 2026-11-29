@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiConflictResponse, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import { CheckPolicy } from '../policy/check-policy.decorator';
-import { CreatePeriodDto, UpdatePeriodDto } from './dto/org.dto';
+import { CreatePeriodWithCopyDto, UpdatePeriodDto } from './dto/org.dto';
 import { OrgService } from './org.service';
 
 @ApiTags('org')
@@ -30,7 +30,7 @@ export class PeriodsController {
   @Post()
   @CheckPolicy('org:manage')
   @ApiConflictResponse({ description: 'Name already used.' })
-  create(@Body() dto: CreatePeriodDto) {
+  create(@Body() dto: CreatePeriodWithCopyDto) {
     return this.org.createPeriod(dto);
   }
 

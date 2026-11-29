@@ -227,6 +227,49 @@ describe('Search and tracker (e2e)', () => {
     });
   });
 
+  describe('archives of past periods (US-8.3)', () => {
+    let past: Structure;
+    let oldProker: string;
+
+    beforeEach(async () => {
+      past = await createStructure(prisma, { active: false });
+      oldProker = await proker('Bluecamp 2025', past.srd.id, -300);
+      await doc(oldProker, 'Proposal Bluecamp 2025', 'ARCHIVED');
+      await doc(await proker('LKMM 2025', past.srd.id, -200), 'Draft LKMM 2025', 'DRAFT');
+    });
+
+    it('lists the proker of a past period and only its archived documents', async () => {
+      // Act: as Ketua, who sees every document of the active period
+      const prokers = await get<Row>(ketua.token, `/prokers?periodId=${past.period.id}`);
+      const documents = await get<Row>(ketua.token, `/documents?periodId=${past.period.id}`);
+
+      // Assert
+      expect(names(prokers).sort()).toEqual(['Bluecamp 2025', 'LKMM 2025']);
+      expect(names(documents)).toEqual(['Proposal Bluecamp 2025']);
+    });
+
+    it('keeps past documents out of the default (active period) search', async () => {
+      const documents = await get<Row>(ketua.token, '/documents');
+
+      expect(names(documents)).not.toContain('Proposal Bluecamp 2025');
+    });
+
+    it('lets any member read an archived past document but no one change the past proker (403)', async () => {
+      const documents = await get<Row>(staffIa.token, `/documents?periodId=${past.period.id}`);
+      expect(names(documents)).toEqual(['Proposal Bluecamp 2025']);
+
+      await http()
+        .patch(`/api/v1/prokers/${oldProker}`)
+        .set(bearer(ketua.token))
+        .send({ name: 'Rewritten history' })
+        .expect(403);
+    });
+
+    it('rejects a malformed periodId with 400', async () => {
+      await http().get('/api/v1/documents?periodId=2025').set(bearer(ketua.token)).expect(400);
+    });
+  });
+
   describe('tracker (US-8.4)', () => {
     it('lists the proker in scope, nearest open deadline first, with stages and late flags', async () => {
       // Act
