@@ -314,5 +314,38 @@ describe('Search and tracker (e2e)', () => {
       await http().get('/api/v1/tracker').set(bearer(staffIa.token)).expect(403);
       await http().get('/api/v1/tracker').expect(401);
     });
+
+    it('exports every row in scope as a CSV download, nearest deadline first', async () => {
+      // Act: limit=1 would cut the JSON list to one row; the export ignores pagination
+      const res = await http().get('/api/v1/tracker/export?limit=1').set(bearer(ketua.token));
+
+      // Assert
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toMatch(/^text\/csv/);
+      expect(res.headers['content-disposition']).toBe('attachment; filename="tracker.csv"');
+      const lines = res.text.trimEnd().split('\r\n');
+      expect(lines[0]).toMatch(/^\uFEFFProker,Departemen,/);
+      expect(lines.slice(1).map((l) => l.split(',')[0])).toEqual([
+        'Bluecamp',
+        'LKMM Pra-TD',
+        'Alumni Gathering',
+      ]);
+      expect(lines[1]).toMatch(/,DRAFT,,SUBMIT,\d{4}-\d{2}-\d{2},ya$/);
+    });
+
+    it('scopes and guards the export like the tracker (filters, 400, 403, 401)', async () => {
+      const ia = await http()
+        .get(`/api/v1/tracker/export?departmentId=${org.ia.id}`)
+        .set(bearer(ketua.token))
+        .expect(200);
+      expect(ia.text.trimEnd().split('\r\n')).toHaveLength(2);
+
+      await http()
+        .get('/api/v1/tracker/export?eventFrom=soon')
+        .set(bearer(ketua.token))
+        .expect(400);
+      await http().get('/api/v1/tracker/export').set(bearer(staffIa.token)).expect(403);
+      await http().get('/api/v1/tracker/export').expect(401);
+    });
   });
 });

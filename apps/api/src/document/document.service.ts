@@ -7,7 +7,7 @@ import {
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { eventDayRange } from '../common/event-range.dto';
 import { paginated, parseSort, skipTake } from '../common/pagination';
-import { daysBefore } from '../common/wib';
+import { daysBefore, wibYmd } from '../common/wib';
 import { PolicyService } from '../policy/policy.service';
 import { isCommitteeComplete } from '../proker/domain/committee';
 import { ProkerEventDateChanged } from '../proker/proker.events';
@@ -15,7 +15,7 @@ import { DOCUMENT_FILES, SIGNED_FILES } from '../upload/domain/upload-rules';
 import { UploadService } from '../upload/upload.service';
 import { budgetTable, rabTotal } from './domain/budget';
 import { buildDeadlines, deadlineState, isLate, stepCompletedBy } from './domain/deadlines';
-import { compareTrackerRows, trackerRow } from './domain/tracker';
+import { compareTrackerRows, trackerCsv, trackerRow } from './domain/tracker';
 import {
   budgetDifference,
   isEditable,
@@ -67,19 +67,28 @@ export class DocumentService {
 
   /** US-8.4: one row per proker in scope, nearest open deadline first. */
   async tracker(query: TrackerQueryDto, userId: string) {
+    const rows = await this.trackerRows(query, userId);
+    const { skip, take } = skipTake(query);
+    return paginated(rows.slice(skip, skip + take), rows.length, query);
+  }
+
+  /** US-8.4 AC1: the same rows and filters as a CSV file, every row instead of one page. */
+  async trackerExport(query: TrackerQueryDto, userId: string): Promise<string> {
+    return trackerCsv(await this.trackerRows(query, userId), wibYmd);
+  }
+
+  private async trackerRows(query: TrackerQueryDto, userId: string) {
     const prokers = await this.documents.trackerProkers(
       { ...query, eventDate: eventDayRange(query) },
       await this.policy.documentVisibility(userId),
     );
     const now = new Date();
-    const rows = prokers
+    return prokers
       .map(({ documents, ...proker }) => ({
         ...proker,
         ...trackerRow({ ...proker, documents }, now),
       }))
       .sort(compareTrackerRows);
-    const { skip, take } = skipTake(query);
-    return paginated(rows.slice(skip, skip + take), rows.length, query);
   }
 
   /** A proker's proposal and LPJ, minus the ones this user may not see yet (product.md → visibility). */
