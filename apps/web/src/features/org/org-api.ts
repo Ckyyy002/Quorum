@@ -202,6 +202,8 @@ export interface PeriodInput {
   name: string;
   startDate: string;
   endDate: string;
+  /** US-2.5: copy this period's kesekjenan, departments and biros instead of the defaults. */
+  copyFromPeriodId?: string;
 }
 
 export interface UnitInput {

@@ -15,16 +15,18 @@ export function prokerRights(me: Me, proker: ProkerDetail) {
       proker.department.kesekjenanId === m.kesekjenan?.id);
   const leadsBiro = m?.roleGroup === 'BIRO_LEAD' && !!proker.biro && m.biro?.id === proker.biro.id;
   const isPic = !!m && m.id === proker.picMembershipId;
-  const runs = leadsDepartment || leadsBiro || isPic;
+  // G5: a past period is read-only for everyone.
+  const runs = proker.department.period.isActive && (leadsDepartment || leadsBiro || isPic);
+  const active = proker.department.period.isActive;
 
   return {
-    manage: leadsDepartment,
-    edit: runs || m?.roleGroup === 'KETUA',
+    manage: active && leadsDepartment,
+    edit: runs || (active && m?.roleGroup === 'KETUA'),
     status: runs,
     tick: runs,
     /** US-4.1, 4.2: create, edit, reassign, delete and move any task of the proker. */
     tasks: runs,
-    committee: leadsDepartment || isPic,
+    committee: active && (leadsDepartment || isPic),
     /** US-3.10: same people as the checklist; the API also waits for the event day. */
     evaluate: runs,
   };

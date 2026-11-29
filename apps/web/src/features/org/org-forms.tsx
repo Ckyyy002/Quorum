@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import {
   orgErrorMessage,
   type DepartmentKind,
+  type Period,
   type PeriodChoice,
   type PeriodInput,
   type UnitInput,
@@ -123,6 +124,8 @@ const periodSchema = z
     name: z.string().trim().min(3, 'Minimal 3 karakter').max(30, 'Maksimal 30 karakter'),
     startDate: z.iso.date('Pilih tanggal mulai'),
     endDate: z.iso.date('Pilih tanggal selesai'),
+    // '' = start from the default kesekjenan.
+    copyFromPeriodId: z.string().optional(),
   })
   // ISO dates compare correctly as strings.
   .refine((v) => v.endDate > v.startDate, {
@@ -133,6 +136,8 @@ const periodSchema = z
 export function PeriodForm(props: {
   onSubmit: (values: PeriodInput) => Promise<unknown>;
   onCancel: () => void;
+  /** Existing periods the structure can be copied from (US-2.5). */
+  periods: Period[];
 }) {
   const { error, run } = useSubmitError('Nama periode sudah dipakai.');
   const {
@@ -144,7 +149,11 @@ export function PeriodForm(props: {
   return (
     <form
       noValidate
-      onSubmit={(e) => void handleSubmit((values) => run(() => props.onSubmit(values)))(e)}
+      onSubmit={(e) =>
+        void handleSubmit(({ copyFromPeriodId, ...values }) =>
+          run(() => props.onSubmit({ ...values, copyFromPeriodId: copyFromPeriodId || undefined })),
+        )(e)
+      }
       className="flex flex-col gap-3"
     >
       <ErrorText>{error}</ErrorText>
@@ -174,6 +183,20 @@ export function PeriodForm(props: {
           />
         </FormField>
       </div>
+      <FormField
+        id="period-copy"
+        label="Struktur awal"
+        hint="Menyalin kesekjenan, departemen dan biro saja, tanpa anggota dan proker."
+      >
+        <select id="period-copy" className={selectClass} {...register('copyFromPeriodId')}>
+          <option value="">Kesekjenan default (kosong)</option>
+          {props.periods.map((p) => (
+            <option key={p.id} value={p.id}>
+              Salin dari periode {p.name}
+            </option>
+          ))}
+        </select>
+      </FormField>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={props.onCancel}>
           Batal
