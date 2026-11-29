@@ -268,6 +268,17 @@ erDiagram
   DateTime checkedInAt
   String note "nullable"
 }
+"StudentVerification" {
+  String id PK
+  String userId FK
+  String nrp
+  Int batchYear
+  VerificationStatus status
+  String reason "nullable"
+  String decidedById FK "nullable"
+  DateTime decidedAt "nullable"
+  DateTime createdAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -328,6 +339,8 @@ erDiagram
 "Invitation" }o--|| "Membership" : membership
 "Attendance" }o--|| "Meeting" : meeting
 "Attendance" }o--|| "Membership" : membership
+"StudentVerification" }o--|| "User" : user
+"StudentVerification" }o--o| "User" : decidedBy
 ```
 
 ### `User`
@@ -701,3 +714,20 @@ Properties as follows:
 - `method`:
 - `checkedInAt`:
 - `note`:
+
+### `StudentVerification`
+
+US-14.1, 14.2: one row per request, so re-applying keeps the history. A user has at most one PENDING or
+APPROVED row (partial unique index in the migration).
+
+Properties as follows:
+
+- `id`:
+- `userId`:
+- `nrp`:
+- `batchYear`:
+- `status`:
+- `reason`: Why the Admin rejected or revoked it; shown to the applicant.
+- `decidedById`:
+- `decidedAt`:
+- `createdAt`:
