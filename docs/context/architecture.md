@@ -93,7 +93,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 
 - `GET /api/v1/health` — public — liveness check
 - `POST /api/v1/auth/register` — public — create a Guest account (201, 409 on duplicate email/NRP)
-- `POST /api/v1/auth/login` — public — access token in body, refresh token in httpOnly cookie
+- `POST /api/v1/auth/login` — public — access token in body, refresh token in httpOnly cookie; 5 failed logins from one IP within 60 s → 429 for the next attempt (`login-attempts.ts` + in-memory `LoginAttemptStore`, reset by a successful login; US-1.2 AC3)
 - `POST /api/v1/auth/refresh` — refresh cookie — new access token, rotates the cookie; reuse revokes the family
 - `POST /api/v1/auth/logout` — refresh cookie — revokes it and clears the cookie (204)
 - `POST /api/v1/auth/forgot-password` — public — always 202; an active account gets a 30-min single-use link by email (event `auth.password-reset-requested`) (US-1.6)
