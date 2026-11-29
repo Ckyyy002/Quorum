@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Ip, Post, Req, Res } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiAcceptedResponse,
@@ -8,6 +8,7 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
@@ -46,11 +47,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AccessTokenResponseDto, description: 'Also sets the refresh cookie.' })
   @ApiUnauthorizedResponse({ description: 'Wrong email or password.' })
+  @ApiTooManyRequestsResponse({
+    description: 'Five failed logins from this IP in the last minute.',
+  })
   async login(
     @Body() dto: LoginDto,
+    @Ip() ip: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AccessTokenResponseDto> {
-    const tokens = await this.auth.login(dto);
+    const tokens = await this.auth.login(dto, ip);
     res.cookie(REFRESH_COOKIE, tokens.refreshToken, {
       ...REFRESH_COOKIE_OPTIONS,
       maxAge: REFRESH_TOKEN_TTL_MS,

@@ -133,6 +133,39 @@ describe('Auth (e2e)', () => {
     });
   });
 
+  describe('login rate limit (US-1.2 AC3)', () => {
+    const login = (email: string, password: string) =>
+      http().post('/api/v1/auth/login').send({ email, password });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('answers 429 after five failed logins in a minute, even for the right password, until the minute passes', async () => {
+      // Arrange
+      const user = await createUser(prisma);
+      for (let i = 0; i < 5; i++) await login(user.email, 'Salah12345').expect(401);
+
+      // Act
+      const blocked = await login(user.email, TEST_PASSWORD);
+
+      // Assert
+      expect(blocked.status).toBe(429);
+      expect((blocked.body as ErrorBody).statusCode).toBe(429);
+      // A minute later the old failures no longer count (this also leaves the store clean).
+      const later = Date.now() + 61_000;
+      jest.spyOn(Date, 'now').mockReturnValue(later);
+      await login(user.email, TEST_PASSWORD).expect(200);
+    });
+
+    it('starts counting again after a successful login', async () => {
+      const user = await createUser(prisma);
+      for (let i = 0; i < 4; i++) await login(user.email, 'Salah12345').expect(401);
+      await login(user.email, TEST_PASSWORD).expect(200);
+
+      for (let i = 0; i < 4; i++) await login(user.email, 'Salah12345').expect(401);
+      await login(user.email, TEST_PASSWORD).expect(200);
+    });
+  });
+
   describe('POST /auth/refresh', () => {
     it('issues a new access token and rotates the refresh cookie', async () => {
       const session = await loginAs(app, await createUser(prisma));

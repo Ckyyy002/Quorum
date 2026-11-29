@@ -3,6 +3,7 @@ import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { JwtService } from '@nestjs/jwt';
 import type { UsersRepository } from '../users/users.repository';
 import { AuthService } from './auth.service';
+import { LoginAttemptStore } from './login-attempt.store';
 import type { PasswordResetRepository } from './password-reset.repository';
 import type { RefreshTokenRepository } from './refresh-token.repository';
 
@@ -25,6 +26,7 @@ describe('AuthService', () => {
       resets as unknown as PasswordResetRepository,
       {} as JwtService,
       {} as EventEmitter2,
+      new LoginAttemptStore(),
     );
 
     // Act
