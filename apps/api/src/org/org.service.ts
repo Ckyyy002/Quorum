@@ -8,7 +8,7 @@ import type {
   CreateBiroDto,
   CreateDepartmentDto,
   CreateKesekjenanDto,
-  CreatePeriodDto,
+  CreatePeriodWithCopyDto,
   UpdateBiroDto,
   UpdateDepartmentDto,
   UpdateKesekjenanDto,
@@ -31,9 +31,13 @@ export class OrgService {
     return this.org.listPeriods();
   }
 
-  async createPeriod(dto: CreatePeriodDto) {
+  async createPeriod(dto: CreatePeriodWithCopyDto) {
     const dates = this.dates(dto.startDate, dto.endDate);
-    const period = await this.org.createPeriod({ name: dto.name, ...dates });
+    const data = { name: dto.name, ...dates };
+    if (dto.copyFromPeriodId) await this.mustFindPeriod(dto.copyFromPeriodId);
+    const period = dto.copyFromPeriodId
+      ? await this.org.createPeriodFrom(dto.copyFromPeriodId, data)
+      : await this.org.createPeriod(data);
     if (!period) throw new ConflictException('A period with this name already exists');
     return period;
   }
