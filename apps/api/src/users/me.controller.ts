@@ -2,9 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Put,
   Query,
   StreamableFile,
@@ -27,6 +30,7 @@ import { PaginationQueryDto } from '../common/pagination';
 import { CheckPolicy } from '../policy/check-policy.decorator';
 import { AvatarFileInterceptor } from '../upload/file-interceptor';
 import { UpdateMeDto } from './dto/update-me.dto';
+import { UserResponseDto } from './dto/user-response.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('users')
@@ -68,6 +72,28 @@ export class MeController {
   async avatar(@Param('id', ParseUUIDPipe) id: string) {
     const { stream, ...headers } = await this.users.avatar(id);
     return new StreamableFile(stream, headers);
+  }
+
+  /** US-2.10: Admin only. Login then answers 403; refresh tokens are revoked and memberships end. */
+  @Post('users/:id/deactivate')
+  @HttpCode(HttpStatus.OK)
+  @CheckPolicy('org:manage')
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiBadRequestResponse({ description: 'Your own account.' })
+  @ApiNotFoundResponse({ description: 'Unknown user.' })
+  @ApiConflictResponse({ description: 'Already inactive.' })
+  deactivate(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() admin: AuthUser) {
+    return this.users.deactivate(id, admin.userId);
+  }
+
+  @Post('users/:id/reactivate')
+  @HttpCode(HttpStatus.OK)
+  @CheckPolicy('org:manage')
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiNotFoundResponse({ description: 'Unknown user.' })
+  @ApiConflictResponse({ description: 'Already active.' })
+  reactivate(@Param('id', ParseUUIDPipe) id: string) {
+    return this.users.reactivate(id);
   }
 
   @Get('users')

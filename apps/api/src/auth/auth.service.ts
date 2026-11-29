@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -79,7 +80,10 @@ export class AuthService {
     }
     // The right password ends the streak; a deactivated account is not a guess, so it does not count.
     this.attempts.reset(ip);
-    if (user.deactivatedAt) throw new UnauthorizedException('Account is deactivated');
+    // US-2.10 AC1: 403, not 401: the password was right, the account is switched off by the Admin.
+    if (user.deactivatedAt) {
+      throw new ForbiddenException('This account is deactivated; contact the Admin');
+    }
 
     // A login starts a new token family; refreshes stay in it.
     return this.issueTokens(user.id, randomUUID());

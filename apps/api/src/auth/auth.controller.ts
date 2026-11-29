@@ -5,6 +5,7 @@ import {
   ApiBadRequestResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
@@ -47,6 +48,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AccessTokenResponseDto, description: 'Also sets the refresh cookie.' })
   @ApiUnauthorizedResponse({ description: 'Wrong email or password.' })
+  @ApiForbiddenResponse({ description: 'The account is deactivated (US-2.10).' })
   @ApiTooManyRequestsResponse({
     description: 'Five failed logins from this IP in the last minute.',
   })
