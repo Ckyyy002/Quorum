@@ -301,6 +301,8 @@ describe('Search and tracker (e2e)', () => {
       expect(names(sekjen).sort()).toEqual(['Bluecamp', 'LKMM Pra-TD']);
       expect(all.meta.total).toBe(3);
       expect(all.data).toHaveLength(2);
+      // Always nearest deadline first, so a sort is refused rather than ignored.
+      await http().get('/api/v1/tracker?sort=name:asc').set(bearer(ketua.token)).expect(400);
     });
 
     it('adds a kesekjenan nobody covers to every Sekjen Adm', async () => {
