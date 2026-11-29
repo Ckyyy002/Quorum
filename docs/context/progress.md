@@ -17,7 +17,7 @@
 ## Status
 | Story | Status | Notes |
 | --- | --- | --- |
-| US-1 Auth | Done (PR #31, #58, #68) | 1.1–1.6 done (API + web); 1.2 AC3 rate limit (Should) skipped |
+| US-1 Auth | Done (PR #31, #58, #68) | 1.1–1.6 done (API + web); 1.2 AC3 login rate limit in review (`fix/QRM-01-02-login-rate-limit`) |
 | US-2 Org structure | Done (PR #32 API, #35 web, #41 dynamic kesekjenan; #3 closed) | API: periods, kesekjenan CRUD, units, memberships, PolicyService, `/me`, overviews (structure + members only; proker/documents/meetings join with US-3/5/6), seed. Web: app shell, Admin "Struktur organisasi" + "Anggota & jabatan". US-2.5 copy structure (PR #70) |
 | US-3 Proker | Done (PR #37, #38, #39) | API + web: proker list/create/detail, assignment, status, checklist ticking, committee editor; overview pages Departemenku / Kesekjenanku / Biroku; 3.10 evaluation (PR #69) |
 | US-4 Tasks | Done (PR #42) | API: task CRUD, status moves, board, `GET /me/tasks`, `task.assigned` event (no email yet). Web: board on proker detail (drag-and-drop + buttons), Tugasku page. 4.6 comments (Could) not started |
@@ -30,6 +30,8 @@
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Not yet clicked through in a browser |
 
 ## Done
+- US-1.2 AC3 (`fix/QRM-01-02-login-rate-limit`): `auth/domain/login-attempts.ts` (`isLockedOut`, 5 per 60 s),
+  `LoginAttemptStore` (in-memory per IP), `AuthService.login(dto, ip)` → 429; web login shows the 429 message.
 - US-8.5 (PR #71, `feat/QRM-08-05-calendar`): `CalendarModule` (`domain/calendar.ts`: `rangeProblem` max 42 days,
   `clashDays`), `GET /calendar`, rule `calendar:view`, `seesAllMeetings()` shared with `meeting:view`;
   `ProkerRepository.sameDay` → `eventClashes` on proker create/update. Web: `/kalender` (month/week grid,
@@ -211,7 +213,9 @@
   evaluates on H); it stays editable afterwards (no lock); a cancelled proker can still be evaluated; untick of the
   checklist item does not delete the evaluation.
 - US-1.6 (chosen, tell the user if wrong): a deactivated account gets no link (still 202); a new request voids older
-  links; the reset page is reachable while logged in; no rate limit on forgot-password (1.2 AC3 skipped too).
+  links; the reset page is reachable while logged in; no rate limit on forgot-password.
+- US-1.2 AC3 (chosen, tell the user if wrong): only wrong email/password counts (a deactivated account does not);
+  the 6th attempt is 429 even with the right password; the counter is in memory per process (`shortcut:` comment).
 - US-13 (decided by the user): SPJ belongs to the LPJ (draft LPJ first); a proposal needs a RAB to be submitted;
   a returned SPJ item is fixed in place (PUT), not deleted and re-uploaded.
 - US-13 (chosen, tell the user if wrong): the RAB is edited as a whole list (PUT replaces every line); a PATCH of a
