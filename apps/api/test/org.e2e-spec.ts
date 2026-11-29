@@ -112,6 +112,77 @@ describe('Organization structure and memberships (e2e)', () => {
     });
   });
 
+  describe('copy structure from a previous period (US-2.5)', () => {
+    const body = { name: '2027/2028', startDate: '2027-01-15', endDate: '2027-12-31' };
+
+    it('copies kesekjenan, departments and biros but no members or proker', async () => {
+      // Arrange
+      await tokenFor({ position: 'KETUA' });
+      await prisma.proker.create({
+        data: { departmentId: org.srd.id, name: 'Old proker', type: 'AGENDA_MENENGAH' },
+      });
+
+      // Act
+      const res = await http()
+        .post('/api/v1/periods')
+        .set(bearer(adminToken))
+        .send({ ...body, copyFromPeriodId: org.period.id });
+
+      // Assert
+      expect(res.status).toBe(201);
+      const id = (res.body as { id: string; isActive: boolean }).id;
+      expect((res.body as { isActive: boolean }).isActive).toBe(false);
+      const copy = await prisma.kesekjenan.findMany({
+        where: { periodId: id },
+        orderBy: { id: 'asc' },
+        include: { departments: { include: { biros: true } } },
+      });
+      expect(copy.map((k) => k.code)).toEqual(['PENGEMBANGAN', 'RELASI', 'PERSONALIA']);
+      const departments = copy.flatMap((k) => k.departments);
+      expect(departments.map((d) => [d.code, d.kind, d.periodId]).sort()).toEqual([
+        ['IA', 'DEPARTMENT', id],
+        ['PERSONALIA', 'SPECIAL_BIRO', id],
+        ['SRD', 'DEPARTMENT', id],
+      ]);
+      expect(departments.flatMap((d) => d.biros.map((b) => b.code))).toEqual(['KADERISASI']);
+      expect(await prisma.membership.count({ where: { periodId: id } })).toBe(0);
+      expect(await prisma.proker.count({ where: { department: { periodId: id } } })).toBe(0);
+    });
+
+    it('returns 404 when the source period does not exist and creates nothing', async () => {
+      await http()
+        .post('/api/v1/periods')
+        .set(bearer(adminToken))
+        .send({ ...body, copyFromPeriodId: '01936c2e-0000-7000-8000-000000000000' })
+        .expect(404);
+
+      expect(await prisma.period.count({ where: { name: body.name } })).toBe(0);
+    });
+
+    it('rejects a malformed copyFromPeriodId with 400 and a taken name with 409', async () => {
+      await http()
+        .post('/api/v1/periods')
+        .set(bearer(adminToken))
+        .send({ ...body, copyFromPeriodId: 'not-a-uuid' })
+        .expect(400);
+      await http()
+        .post('/api/v1/periods')
+        .set(bearer(adminToken))
+        .send({ ...body, name: org.period.name, copyFromPeriodId: org.period.id })
+        .expect(409);
+    });
+
+    it('rejects a copy by a non-admin with 403', async () => {
+      const ketua = await tokenFor({ position: 'KETUA' });
+
+      await http()
+        .post('/api/v1/periods')
+        .set(bearer(ketua))
+        .send({ ...body, copyFromPeriodId: org.period.id })
+        .expect(403);
+    });
+  });
+
   describe('kesekjenan (US-2.2: Admin-defined per period)', () => {
     const missing = '01936c2e-0000-7000-8000-000000000000';
     const add = (body: object, periodId = org.period.id) =>

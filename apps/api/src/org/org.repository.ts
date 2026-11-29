@@ -35,6 +35,46 @@ export class OrgRepository {
     );
   }
 
+  /**
+   * US-2.5: a new period with a copy of another period's kesekjenan, departments and biros, in one
+   * transaction. Members and proker are not copied. Department.periodId is denormalised, so the
+   * departments are created per kesekjenan once the new period id exists.
+   */
+  createPeriodFrom(
+    sourceId: string,
+    data: { name: string; startDate: Date; endDate: Date },
+  ): Promise<Period | null> {
+    return this.unique(
+      this.prisma.$transaction(async (tx) => {
+        const source = await tx.kesekjenan.findMany({
+          where: { periodId: sourceId },
+          orderBy: { id: 'asc' },
+          include: { departments: { include: { biros: true } } },
+        });
+        const period = await tx.period.create({ data });
+        for (const k of source) {
+          await tx.kesekjenan.create({
+            data: {
+              periodId: period.id,
+              code: k.code,
+              name: k.name,
+              departments: {
+                create: k.departments.map((d) => ({
+                  periodId: period.id,
+                  code: d.code,
+                  name: d.name,
+                  kind: d.kind,
+                  biros: { create: d.biros.map((b) => ({ code: b.code, name: b.name })) },
+                })),
+              },
+            },
+          });
+        }
+        return period;
+      }),
+    );
+  }
+
   updatePeriod(id: string, data: Partial<Pick<Period, 'name' | 'startDate' | 'endDate'>>) {
     return this.unique(this.prisma.period.update({ where: { id }, data }));
   }
