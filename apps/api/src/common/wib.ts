@@ -26,3 +26,7 @@ export function wibMonthStart(now: Date): Date {
   const ym = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now).slice(0, 7);
   return wibDay(`${ym}-01`);
 }
+
+/** The WIB day of an instant as `YYYY-MM-DD` (en-CA formats that way), e.g. for CSV export. */
+export const wibYmd = (instant: Date): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(instant);

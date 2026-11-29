@@ -47,3 +47,50 @@ const eventOf = (r: Sortable) => r.eventDate?.getTime() ?? Infinity;
 export function compareTrackerRows(a: Sortable, b: Sortable): number {
   return ascending(dueOf(a), dueOf(b)) || ascending(eventOf(a), eventOf(b));
 }
+
+/** A tracker row as the CSV export needs it: the proker columns plus `trackerRow`. */
+export interface TrackerCsvRow extends TrackerRow {
+  name: string;
+  status: string;
+  eventDate: Date | null;
+  department: { name: string };
+}
+
+const CSV_HEADER = [
+  'Proker',
+  'Departemen',
+  'Tanggal acara',
+  'Status proker',
+  'Proposal',
+  'LPJ',
+  'Langkah berikutnya',
+  'Tenggat berikutnya',
+  'Terlambat',
+];
+
+/**
+ * One CSV cell. Quotes when needed (RFC 4180), and a leading `= + - @` gets a `'` so a spreadsheet shows the
+ * text instead of running it as a formula (CSV injection: a proker name is user input).
+ */
+export function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+/** US-8.4 AC1 (CSV export). `day` formats a WIB day; the BOM makes Excel read the file as UTF-8. */
+export function trackerCsv(rows: readonly TrackerCsvRow[], day: (d: Date) => string): string {
+  const lines = rows.map((r) =>
+    [
+      r.name,
+      r.department.name,
+      r.eventDate ? day(r.eventDate) : '',
+      r.status,
+      r.proposal?.status ?? '',
+      r.lpj?.status ?? '',
+      r.nextDeadline?.step ?? '',
+      r.nextDeadline ? day(r.nextDeadline.dueDate) : '',
+      r.late ? 'ya' : 'tidak',
+    ].map(csvCell),
+  );
+  return '﻿' + [CSV_HEADER, ...lines].map((cells) => cells.join(',')).join('\r\n') + '\r\n';
+}

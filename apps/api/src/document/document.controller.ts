@@ -12,6 +12,7 @@ import {
   StreamableFile,
   UploadedFile,
   UseInterceptors,
+  Header,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -22,6 +23,7 @@ import {
   ApiPayloadTooLargeResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiProduces,
 } from '@nestjs/swagger';
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
 import { CheckPolicy } from '../policy/check-policy.decorator';
@@ -61,6 +63,17 @@ export class DocumentController {
   @ApiBadRequestResponse({ description: 'Unknown filter value.' })
   tracker(@Query() query: TrackerQueryDto, @CurrentUser() user: AuthUser) {
     return this.documents.tracker(query, user.userId);
+  }
+
+  /** US-8.4 AC1: download the tracker as CSV; same filters and scope, no pagination. */
+  @Get('tracker/export')
+  @CheckPolicy('tracker:view')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="tracker.csv"')
+  @ApiProduces('text/csv')
+  @ApiBadRequestResponse({ description: 'Unknown filter value.' })
+  trackerExport(@Query() query: TrackerQueryDto, @CurrentUser() user: AuthUser) {
+    return this.documents.trackerExport(query, user.userId);
   }
 
   @Get('prokers/:id/documents')
