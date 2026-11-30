@@ -519,3 +519,17 @@ describe('aspirations (US-16)', () => {
     expect(can(admin, 'aspiration:manage')).toBe(false);
   });
 });
+
+describe('competitions (US-17)', () => {
+  it('lets every Mahasiswa TC and the Admin browse, not an unverified guest', () => {
+    expect(can({ ...guest, verifiedStudent: true }, 'competition:view')).toBe(true);
+    expect(can(admin, 'competition:view')).toBe(true);
+    expect(can(guest, 'competition:view')).toBe(false);
+  });
+
+  it('lets only functionaries of Departemen RT manage them', () => {
+    expect(can(member('STAFF', { departmentCode: 'RT' }), 'competition:manage')).toBe(true);
+    expect(can(member('STAFF', { departmentCode: 'SW' }), 'competition:manage')).toBe(false);
+    expect(can(admin, 'competition:manage')).toBe(false);
+  });
+});

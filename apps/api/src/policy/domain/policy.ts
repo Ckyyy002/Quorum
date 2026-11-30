@@ -1,4 +1,5 @@
 import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
+import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
 import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
 
@@ -97,6 +98,13 @@ function coversFinance(m: ActorMembership | null, scope: Scope): boolean {
     (m.coversKesekjenanId === scope.kesekjenanId || !scope.financeCovered)
   );
 }
+
+/** Department services (EP-15 … 24) are open to every Mahasiswa TC and the Admin. */
+const usesServices = (actor: Actor) =>
+  actor.isAdmin || isMahasiswaTc(actor.membership !== null, !!actor.verifiedStudent);
+
+/** "Fungsionaris <DEPT>": any active member of the department with that code. */
+const worksIn = (actor: Actor, code: string) => actor.membership?.departmentCode === code;
 
 /** G9: nobody reviews or approves a document they authored. */
 const isAuthor = (actor: Actor, scope: Scope) => actor.userId === scope.authorId;
@@ -252,11 +260,16 @@ const RULES = {
   'verification:manage': (actor: Actor) => actor.isAdmin,
 
   /** US-16.1, 16.3, 16.4: Mahasiswa TC (and the Admin) send, browse and track aspirations. */
-  'aspiration:use': (actor: Actor) =>
-    actor.isAdmin || isMahasiswaTc(actor.membership !== null, !!actor.verifiedStudent),
+  'aspiration:use': usesServices,
 
   /** US-16.2 (decided by the user): every functionary of Departemen SW responds to and hides aspirations. */
-  'aspiration:manage': (actor: Actor) => actor.membership?.departmentCode === SW_DEPARTMENT_CODE,
+  'aspiration:manage': (actor: Actor) => worksIn(actor, SW_DEPARTMENT_CODE),
+
+  /** US-17.3: Mahasiswa TC (and the Admin) browse competitions. */
+  'competition:view': usesServices,
+
+  /** US-17.1, 17.2: every functionary of Departemen RT posts, edits and archives them. */
+  'competition:manage': (actor: Actor) => worksIn(actor, RT_DEPARTMENT_CODE),
 
   /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
   'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,
