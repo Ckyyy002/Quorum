@@ -301,6 +301,22 @@ erDiagram
   String responderId FK
   DateTime createdAt
 }
+"Competition" {
+  String id PK
+  String name
+  String organizer
+  CompetitionCategory category
+  CompetitionLevel level
+  DateTime registrationDeadline
+  Int fee
+  String link
+  String posterFileId FK,UK "nullable"
+  DateTime archivedAt "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -367,6 +383,9 @@ erDiagram
 "Aspiration" |o--o| "FileAttachment" : file
 "AspirationResponse" }o--|| "Aspiration" : aspiration
 "AspirationResponse" }o--|| "User" : responder
+"Competition" |o--o| "FileAttachment" : poster
+"Competition" }o--|| "User" : createdBy
+"Competition" }o--|| "User" : updatedBy
 ```
 
 ### `User`
@@ -790,3 +809,24 @@ Properties as follows:
 - `body`:
 - `responderId`:
 - `createdAt`:
+
+### `Competition`
+
+US-17: a competition Departemen RT posts for students. OPEN/CLOSED is derived from the deadline, never stored.
+
+Properties as follows:
+
+- `id`:
+- `name`:
+- `organizer`:
+- `category`:
+- `level`:
+- `registrationDeadline`: Last day to register, stored as 00:00 WIB (G10); closed once that day has ended.
+- `fee`: Registration fee in rupiah; 0 = free.
+- `link`:
+- `posterFileId`:
+- `archivedAt`: US-17.2: archived = hidden from the main list, still found by a search.
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
