@@ -28,7 +28,7 @@ one position per user per period, attached to the right unit level.
 | Task | title, description, deadline, status, completedAt?, source: PROKER, MEETING, evidenceUrl?, evidenceFileId? | Proker? (required when source = PROKER), Meeting?; assignee Membership |
 | Document | type: PROPOSAL, LPJ; title, status, version, totalBudget, fundingSource, adminApprovedById?, financeApprovedById?, authorId, deletedAt | belongs to Proker; has many FileAttachment, ApprovalLog, StepDeadline |
 | StepDeadline | step: KAPRODI_DISCUSSION, SUBMIT, PENGESAHAN, TO_KAPRODI, SPJ; dueDate, doneAt?, late | belongs to Document |
-| FileAttachment | path (random name in UPLOAD_DIR), mimeType (from magic bytes), size, originalName (display only), version?, kind: DRAFT, SIGNED, SPJ_RECEIPT, EVIDENCE, MINUTES, AVATAR, ASPIRATION, POSTER, LOGO; uploadedById? (null only for an anonymous aspiration) | Document? (document versions); or the evidence of one Task / ChecklistItem; or one User's avatar |
+| FileAttachment | path (random name in UPLOAD_DIR), mimeType (from magic bytes), size, originalName (display only), version?, kind: DRAFT, SIGNED, SPJ_RECEIPT, EVIDENCE, MINUTES, AVATAR, ASPIRATION, POSTER, LOGO, PRODUCT_PHOTO, DEPOSIT_PROOF; uploadedById? (null only for an anonymous aspiration) | Document? (document versions); or the evidence of one Task / ChecklistItem; or one User's avatar |
 | ApprovalLog | fromStatus, toStatus, action, note, actorId, actorPosition, createdAt | belongs to Document |
 | Meeting | type, title, agenda (JSON: topics, expected outputs, materials), startsAt, durationMin, location, status, urgent, urgentReason?, attendanceOpen, qrSecret | organizer Membership; scope unit ids; Proker? |
 | Minutes | summary, decisions (JSON `[{ text }]`), carriedOver (JSON `[{ topic }]`), fileId? (FileAttachment, kind MINUTES), publishedAt, late | one per Meeting; next actions are Task rows (source MEETING) |
@@ -48,7 +48,12 @@ one position per user per period, attached to the right unit level.
 | Competition (built, US-17) | name, organizer, category (CompetitionCategory), level (CompetitionLevel), registrationDeadline (00:00 WIB of the last day), fee (integer rupiah, 0 = free), link, posterFileId? (unique, FileAttachment kind POSTER), archivedAt?, createdById, updatedById; OPEN/CLOSED is derived from the deadline, never stored |
 | Community (built, US-18) | name (unique), kind (CommunityKind), description, contactPerson (free text), logoFileId? (unique, FileAttachment kind LOGO), archivedAt?, createdById, updatedById |
 | CommunityEvent (built, US-18) | communityId, title, description, startsAt, endsAt (> startsAt), place, signupLink?, posterFileId? (unique, kind POSTER), createdById, updatedById; upcoming/past derived from endsAt, never stored |
-| Product, ProductVariant, StockMovement, Sale, ProfitDeposit | EDD merch; stock derived from movements |
+| Product (built, US-19) | name (unique), description, price, costPrice (integer rupiah; costPrice only for EDD + Sekjen Keu), archivedAt?, createdById, updatedById |
+| ProductVariant (built, US-19) | productId, name (unique per product), stock (running balance, CHECK stock >= 0) |
+| ProductPhoto (built, US-19) | productId, fileId (unique, FileAttachment kind PRODUCT_PHOTO); at most 3 per product (service) |
+| StockMovement (built, US-19) | variantId, delta (+/-), reason (StockReason), note?, saleId?, createdById; append-only |
+| Sale (built, US-19) | variantId, quantity, unitPrice and unitCost copied at sale time, method (PaymentMethod), buyerName?, soldAt, cancelledAt?, cancelledById?, createdById |
+| ProfitDeposit (built, US-19) | depositedOn (00:00 WIB), amount, note?, proofFileId (unique, kind DEPOSIT_PROOF, required), createdById |
 | InternalEvent, EventRegistration | IA events and registrations |
 | Partner, Alumnus, Collaboration, RelationRequest | EA relations (contact fields restricted) |
 | DonationDrive, Donation, Disbursement | SSD donations and disbursements |
@@ -71,6 +76,7 @@ one position per user per period, attached to the right unit level.
 - `AspirationCategory`: AKADEMIK, PERKULIAHAN, FASILITAS, ADMINISTRASI, LAINNYA. `AspirationStatus`: RECEIVED → IN_PROGRESS → (FORWARDED →) RESOLVED; REJECTED from RECEIVED or IN_PROGRESS; RESOLVED/REJECTED final (`canMove`).
 - `CompetitionCategory`: CP, CTF, UIUX, DATA, BUSINESS_PLAN, KARYA_TULIS, LAINNYA. `CompetitionLevel`: NASIONAL, INTERNASIONAL.
 - `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
+- `StockReason`: INITIAL, RESTOCK, SALE, SALE_CANCELLED. `PaymentMethod`: TUNAI, TRANSFER.
 
 ## Invariants
 Enforced by the database: partial unique indexes in raw migration SQL — `init` (one active period, one
@@ -112,6 +118,9 @@ kesekjenan; `dynamic_kesekjenan` adds one Sekjen Bidang per kesekjenan) — plus
 - `Attendance` unique on (membershipId, meetingId). `Minutes` unique per meeting.
 - Reuse of a revoked refresh token revokes its whole family.
 - Soft-deleted Proker/Document are excluded from lists and search by default.
+- `ProductVariant.stock` = sum of its `StockMovement.delta`: every stock write changes both in one transaction; a sale
+  decrements only `WHERE stock >= quantity` (409 otherwise), and a CHECK constraint (migration `merch_stock_check`)
+  refuses a negative balance.
 
 ## Indexes
 `status`, `departmentId`, `periodId`, `eventDate`, `createdAt` on list tables; StepDeadline(`dueDate`, `doneAt`)
@@ -121,4 +130,5 @@ StudentVerification(`status`, `batchYear`) for the Admin list; partial unique `S
 and `_live_nrp_key` (migration `student_verification`). Aspiration(`authorId`), (`category`, `status`);
 its `?q=` is plain ILIKE without a trigram index (`shortcut:` comment in the repository).
 Competition(`registrationDeadline`) for the default order, (`category`, `level`) for the filters.
-Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and day filter, (`endsAt`) for upcoming/past.
+Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and day filter, (`endsAt`) for upcoming/past. StockMovement(`variantId`, `createdAt`) for the log; Sale(`soldAt`) and
+ProfitDeposit(`depositedOn`) for the report range.

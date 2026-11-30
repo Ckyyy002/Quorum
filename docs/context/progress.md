@@ -30,11 +30,18 @@
 | US-14 Mahasiswa TC | 14.1 + 14.2 done (PR #76; #17 open for 14.3) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
-| US-18 STI communities | Built (`feat/QRM-18-01-communities`, PR open) | 18.1–18.3 API + web; not yet clicked through in a browser |
+| US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
+| US-19 EDD merch | Built (`feat/QRM-19-01-merch`, PR open) | 19.1–19.4 API + web; not yet clicked through in a browser |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-18 (`feat/QRM-18-01-communities`): `CommunityModule` (two controllers: `/communities`, `/community-events`);
+- US-19 (`feat/QRM-19-01-merch`): `MerchModule` (`ProductController`, `SalesController`); migrations `merch` (Product,
+  ProductVariant, ProductPhoto, StockMovement, Sale, ProfitDeposit, enums StockReason/PaymentMethod, AttachmentKind
+  PRODUCT_PHOTO/DEPOSIT_PROOF) and hand-written `merch_stock_check` (CHECK stock >= 0); `merch/domain/merch.ts`
+  (`availability`, `photoProblem`, `salesReport`); rules `merch:view|manage|report|deposit`; the e2e proves two
+  racing sales never oversell. Web: `features/merch` (`/merch` catalogue, `/merch/:id` with EDD panel and stock log,
+  `/merch/laporan` report + sales + deposits, `product-form.tsx` with a variant field array).
+- US-18 (PR #80): `CommunityModule` (two controllers: `/communities`, `/community-events`);
   migration `community` (Community, CommunityEvent, enum CommunityKind, AttachmentKind LOGO);
   `community/domain/community.ts` (`eventPhase`, `phaseRange`, `scheduleProblem`); rules `community:view|manage`.
   Avatars, posters and logos now share `IMAGE_FILES` + `ImageFileInterceptor` (renamed from the avatar ones). Web:
@@ -189,13 +196,14 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 683 tests): statements 99.28%, branches 88.8% (reported, not enforced), functions 99.78%, lines 99.73%.
+- api (Jest, unit + e2e, 712 tests): statements 99.33%, branches 88.62% (reported, not enforced), functions 99.8%, lines 99.75%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
 ## Next steps
-1. Click US-16, 17 and 18 through in a browser (aspirations named + anonymous with SW respond/hide; RT post, edit,
-   archive, search; STI community + event with poster, archive tab), then continue with US-19 EDD merch (#22).
+1. Click US-16 … 19 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
+   EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD), then continue with US-20 IA
+   internal events (#23).
 2. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 3. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -291,6 +299,13 @@
   upcoming; an event cannot be posted or moved into the past (400); an archived community keeps its events visible but
   cannot post new ones (409) and cannot be unarchived; community names are unique across all time; events have no
   delete; every STI functionary manages; no emails.
+
+- US-19 (chosen, tell the user if wrong): `ProductVariant.stock` is a running balance kept with the movement log in one
+  transaction (not summed on every read); prices and stock change only through their own actions (no editing a
+  variant's stock directly, no deleting variants or sales; a sale is cancelled instead); the sale price defaults to the
+  product price and may be lowered (discount); the Sekjen Keuangan also sees stock numbers; archived products sell and
+  restock nothing; the report adds the total deposited in the same range; a deposit proof may be a photo, PDF or Office
+  file up to 10 MB.
 
 ## Open questions / blockers
 - (none)
