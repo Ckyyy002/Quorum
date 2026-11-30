@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListTodo,
   LogOut,
+  Megaphone,
   Network,
   UserCog,
   Users,
@@ -118,6 +119,11 @@ export function AppShell() {
             <NavItem to="/arsip" icon={Archive} label="Arsip" />
           )}
         </NavGroup>
+        {(user.isMahasiswaTc || user.isAdmin) && (
+          <NavGroup title="LAYANAN">
+            <NavItem to="/aspirasi" icon={Megaphone} label="Aspirasi" />
+          </NavGroup>
+        )}
         {user.isAdmin && (
           <NavGroup title="ADMIN">
             <NavItem to="/admin/struktur" icon={Network} label="Struktur organisasi" />
