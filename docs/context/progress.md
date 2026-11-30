@@ -35,8 +35,8 @@
 ## Done
 - US-17 (`feat/QRM-17-01-competitions`): `CompetitionModule`; migration `competition` (Competition, enums
   CompetitionCategory/Level, AttachmentKind POSTER); `competition/domain/competition.ts` (`competitionStatus`,
-  `statusRange`, `deadlineProblem`); rules `competition:view|manage`; `POSTER_FILES` + `PosterFileInterceptor` (= avatar
-  rules, 2 MB). Web: `features/competition` (`/lomba` grid with filters, `/lomba/:id` with poster + RT edit/archive,
+  `statusRange`, `deadlineProblem`); rules `competition:view|manage`; `IMAGE_FILES` + `ImageFileInterceptor` (shared
+  with avatars, 2 MB). Web: `features/competition` (`/lomba` grid with filters, `/lomba/:id` with poster + RT edit/archive,
   menu "Info lomba", `UpcomingCompetitionsCard` on the Mahasiswa TC home).
 - US-16 (PR #78): `AspirationModule`; migration `aspiration` (Aspiration, AspirationResponse,
   enums AspirationCategory/Status, AttachmentKind ASPIRATION, FileAttachment.uploadedById nullable; trgm DROP INDEX
@@ -99,8 +99,8 @@
   `dashboard:organization|budget`. Web: `features/dashboard/home-page.tsx` replaces the greeting-only `App.tsx`:
   "Perlu tindakanmu" for every member, then department / organization / budget sections by position.
 - US-1.5 (#58, `feat/QRM-01-05-profile-avatar`): migration `profile_avatar` (User.avatarPath → avatarFileId FK to
-  FileAttachment, kind AVATAR; hand-trimmed so the pg_trgm indexes stay), `UpdateMeDto`, `AVATAR_FILES` +
-  `AvatarFileInterceptor` (2 MB), `UsersService.updateMe|setAvatar|avatar`. Web: `/profil` (RHF+Zod form, picture
+  FileAttachment, kind AVATAR; hand-trimmed so the pg_trgm indexes stay), `UpdateMeDto`, `IMAGE_FILES` +
+  `ImageFileInterceptor` (2 MB), `UsersService.updateMe|setAvatar|avatar`. Web: `/profil` (RHF+Zod form, picture
   upload), `Avatar` in the header (blob fetch, initials fallback), `useAuth().setUser`.
 - Notifications (#56, `feat/QRM-00-01-notifications`): `NotificationModule` (listener, repository, `audience.ts`,
   Handlebars `templates.ts`, Nodemailer `MailService`); emails for proker, task, document and meeting events

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { paginated, PaginationQueryDto, parseSort, skipTake } from '../common/pagination';
 import { MembershipsService } from '../org/memberships.service';
-import { AVATAR_FILES } from '../upload/domain/upload-rules';
+import { IMAGE_FILES } from '../upload/domain/upload-rules';
 import { UploadService } from '../upload/upload.service';
 import { type AccountProblem, deactivateProblem, reactivateProblem } from './domain/account-status';
 import { isMahasiswaTc } from './domain/verification';
@@ -56,7 +56,7 @@ export class UsersService {
   async setAvatar(userId: string, file: Express.Multer.File | undefined) {
     if (!file) throw new BadRequestException('Choose an image file');
     const old = (await this.getProfile(userId)).avatarFileId;
-    const stored = await this.uploads.store(file, userId, { kind: 'AVATAR', accept: AVATAR_FILES });
+    const stored = await this.uploads.store(file, userId, { kind: 'AVATAR', accept: IMAGE_FILES });
     await this.users.update(userId, { avatarFileId: stored.id });
     await this.uploads.remove(old);
     return this.getMe(userId);
