@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { paginated, parseSort, skipTake } from '../common/pagination';
 import { wibDay } from '../common/wib';
-import { POSTER_FILES } from '../upload/domain/upload-rules';
+import { IMAGE_FILES } from '../upload/domain/upload-rules';
 import { UploadService } from '../upload/upload.service';
 import { CompetitionRepository } from './competition.repository';
 import { competitionStatus, deadlineProblem, statusRange } from './domain/competition';
@@ -135,7 +135,7 @@ export class CompetitionService {
 
   private storePoster(file: Express.Multer.File | undefined, userId: string) {
     return file
-      ? this.uploads.store(file, userId, { kind: 'POSTER', accept: POSTER_FILES })
+      ? this.uploads.store(file, userId, { kind: 'POSTER', accept: IMAGE_FILES })
       : Promise.resolve(null);
   }
 }

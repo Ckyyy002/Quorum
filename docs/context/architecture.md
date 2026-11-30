@@ -119,7 +119,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/aspirations/:id/responses` — SW functionaries (`aspiration:manage`) — `{status, body ≥ 10}`; 409 for a move `canMove` refuses or a concurrent move; emits `aspiration.responded` (named authors only)
 - `POST /api/v1/aspirations/:id/hide` — `aspiration:manage` — `{reason ≥ 10}`; 409 when hidden already
 - `GET /api/v1/aspirations/:id/file` — SW, or the named author (403 for others, 404 when hidden)
-- `POST /api/v1/competitions` — RT functionaries (`competition:manage`) — US-17.1, multipart fields + optional `file` poster (image ≤ 2 MB, `PosterFileInterceptor`); 400 for a deadline that has passed
+- `POST /api/v1/competitions` — RT functionaries (`competition:manage`) — US-17.1, multipart fields + optional `file` poster (image ≤ 2 MB, `ImageFileInterceptor`); 400 for a deadline that has passed
 - `PATCH /api/v1/competitions/:id` — RT — US-17.2, any fields; a new poster replaces and deletes the old one
 - `POST /api/v1/competitions/:id/archive` — RT — 409 archived already
 - `GET /api/v1/competitions?category&level&status=OPEN|CLOSED&deadlineFrom&deadlineTo&q&page&sort=registrationDeadline|createdAt` — Mahasiswa TC + Admin (`competition:view`) — US-17.3, nearest deadline first; archived ones only when `q` is given; every row carries the derived `status` (`competitionStatus`; the filter uses `statusRange`)
@@ -150,7 +150,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `PATCH|DELETE /api/v1/tasks/:id` — D, B, P — edit / reassign (emits `task.assigned` for a new assignee) / hard delete (204)
 - `POST /api/v1/tasks/:id/status` — D, B, P, assignee — TODO → IN_PROGRESS → DONE, DONE → IN_PROGRESS (400 on a skip); DONE sets `completedAt`
 - `PATCH /api/v1/me` `{name?, nrp?}` — any logged-in user — US-1.5; `email` in the body → 400 (not whitelisted); NRP taken → 409; `nrp: null` clears it
-- `PUT /api/v1/me/avatar` — any logged-in user — multipart `file`, JPG/PNG/WebP by magic bytes (400), > 2 MB → 413 (`AvatarFileInterceptor`); stores a FileAttachment (kind AVATAR), links it, then removes the old one
+- `PUT /api/v1/me/avatar` — any logged-in user — multipart `file`, JPG/PNG/WebP by magic bytes (400), > 2 MB → 413 (`ImageFileInterceptor`); stores a FileAttachment (kind AVATAR), links it, then removes the old one
 - `GET /api/v1/users/:id/avatar` — any logged-in user — the picture; 404 when none
 - `GET /api/v1/me/tasks?status&prokerId&source&deadlineFrom&deadlineTo` — any logged-in user — my tasks in the active period, nearest deadline first
 - `PUT /api/v1/tasks/:id/evidence` — D, B, P, assignee — multipart `evidenceUrl` and/or `file` (400 neither / bad type, 413 > 10 MB); DONE needs it (ADR-0005)

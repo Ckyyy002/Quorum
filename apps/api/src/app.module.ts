@@ -1,4 +1,5 @@
 import { AspirationModule } from './aspiration/aspiration.module';
+import { CommunityModule } from './community/community.module';
 import { CompetitionModule } from './competition/competition.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -37,6 +38,7 @@ import { UsersModule } from './users/users.module';
     DashboardModule,
     AspirationModule,
     CompetitionModule,
+    CommunityModule,
     AuthModule,
   ],
   controllers: [HealthController],

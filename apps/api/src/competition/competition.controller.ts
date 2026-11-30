@@ -26,7 +26,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
 import { CheckPolicy } from '../policy/check-policy.decorator';
-import { PosterFileInterceptor } from '../upload/file-interceptor';
+import { ImageFileInterceptor } from '../upload/file-interceptor';
 import { CompetitionService } from './competition.service';
 import {
   CreateCompetitionDto,
@@ -44,7 +44,7 @@ export class CompetitionController {
 
   @Post()
   @CheckPolicy('competition:manage')
-  @UseInterceptors(PosterFileInterceptor)
+  @UseInterceptors(ImageFileInterceptor)
   @ApiConsumes('multipart/form-data')
   @ApiCreatedResponse({ description: 'The new competition with its derived status.' })
   @ApiBadRequestResponse({ description: 'Invalid fields, a past deadline, or not an image.' })
@@ -72,7 +72,7 @@ export class CompetitionController {
 
   @Patch(':id')
   @CheckPolicy('competition:manage')
-  @UseInterceptors(PosterFileInterceptor)
+  @UseInterceptors(ImageFileInterceptor)
   @ApiConsumes('multipart/form-data')
   @ApiBadRequestResponse({ description: 'Invalid fields, a past deadline, or not an image.' })
   @ApiNotFoundResponse({ description: 'Unknown competition.' })
