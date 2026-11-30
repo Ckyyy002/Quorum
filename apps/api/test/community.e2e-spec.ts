@@ -178,6 +178,7 @@ describe('Communities and events (e2e)', () => {
 
       await send('post', '/communities', sti.token, communityFields({ kind: 'CATUR' })).expect(400);
       await send('patch', `/communities/${unknown}`, sti.token, { name: 'Baru' }).expect(404);
+      await http().get(`/api/v1/communities/${unknown}`).set(bearer(student)).expect(404);
       await http()
         .post(`/api/v1/communities/${unknown}/archive`)
         .set(bearer(sti.token))
@@ -197,6 +198,11 @@ describe('Communities and events (e2e)', () => {
       expect(res.status).toBe(201);
       const e = res.body as CommunityEvent;
       expect(e.phase).toBe('UPCOMING');
+      const detail = await http()
+        .get(`/api/v1/community-events/${e.id}`)
+        .set(bearer(student))
+        .expect(200);
+      expect((detail.body as CommunityEvent).community.id).toBe(c.id);
       await http().get(`/api/v1/community-events/${e.id}/poster`).set(bearer(student)).expect(200);
     });
 
@@ -252,6 +258,20 @@ describe('Communities and events (e2e)', () => {
       await send('patch', '/community-events/0190d6c2-0000-7000-8000-000000000000', sti.token, {
         place: 'GOR',
       }).expect(404);
+    });
+  });
+
+  describe('event posters (US-18.2)', () => {
+    it('replaces the poster on edit and deletes the old file', async () => {
+      const c = await newCommunity();
+      const e = (
+        await send('post', '/community-events', sti.token, eventFields(c.id), PNG).expect(201)
+      ).body as CommunityEvent;
+
+      const res = await send('patch', `/community-events/${e.id}`, sti.token, {}, PNG).expect(200);
+
+      expect((res.body as CommunityEvent).poster?.id).not.toBe(e.poster?.id);
+      expect(await prisma.fileAttachment.count({ where: { id: e.poster?.id } })).toBe(0);
     });
   });
 
