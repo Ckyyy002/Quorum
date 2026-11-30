@@ -64,6 +64,11 @@ const MESSAGES = {
     body: `<p>Pengajuan verifikasi Mahasiswa TC-mu {{headline}}.</p>
 {{#if reason}}<p>Alasan: {{reason}}</p>{{/if}}`,
   },
+  aspirationResponded: {
+    subject: 'Aspirasi "{{title}}" {{headline}}',
+    body: `<p>Departemen SW menanggapi aspirasimu <b>{{title}}</b>: {{headline}}.</p>
+<p>Tanggapan: {{response}}</p>`,
+  },
   passwordReset: {
     subject: 'Atur ulang password Quorum',
     body: '<p>Ada permintaan untuk mengatur ulang password akun Quorum-mu. Link di bawah berlaku 30 menit dan hanya bisa dipakai sekali.</p><p>Kalau kamu tidak memintanya, abaikan email ini; password-mu tidak berubah.</p>',
