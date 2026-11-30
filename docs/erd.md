@@ -402,6 +402,33 @@ erDiagram
   String createdById FK
   DateTime createdAt
 }
+"InternalEvent" {
+  String id PK
+  String name
+  String description
+  DateTime startsAt
+  DateTime endsAt
+  String place
+  EventAudience audience
+  Int quota "nullable"
+  DateTime registrationDeadline
+  String posterFileId FK,UK "nullable"
+  InternalEventStatus status
+  DateTime publishedAt "nullable"
+  Boolean attendanceOpen
+  String qrSecret
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"EventRegistration" {
+  String id PK
+  String eventId FK
+  String userId FK
+  DateTime attendedAt "nullable"
+  DateTime createdAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -491,6 +518,11 @@ erDiagram
 "Sale" }o--o| "User" : cancelledBy
 "ProfitDeposit" |o--|| "FileAttachment" : proof
 "ProfitDeposit" }o--|| "User" : createdBy
+"InternalEvent" |o--o| "FileAttachment" : poster
+"InternalEvent" }o--|| "User" : createdBy
+"InternalEvent" }o--|| "User" : updatedBy
+"EventRegistration" }o--|| "InternalEvent" : event
+"EventRegistration" }o--|| "User" : user
 ```
 
 ### `User`
@@ -1059,4 +1091,41 @@ Properties as follows:
 - `note`:
 - `proofFileId`:
 - `createdById`:
+- `createdAt`:
+
+### `InternalEvent`
+
+US-20: an internal event of Departemen IA. Drafted by any IA functionary, published by the Kadep/Sekdep IA.
+
+Properties as follows:
+
+- `id`:
+- `name`:
+- `description`:
+- `startsAt`:
+- `endsAt`:
+- `place`:
+- `audience`:
+- `quota`: Null = no limit.
+- `registrationDeadline`:
+- `posterFileId`:
+- `status`:
+- `publishedAt`:
+- `attendanceOpen`: US-20.3: rotating QR attendance, the same token rules as meetings (US-7).
+- `qrSecret`:
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `EventRegistration`
+
+US-20.2: one row per person per event; cancelling deletes it. attendedAt is set by the QR check-in (US-20.3).
+
+Properties as follows:
+
+- `id`:
+- `eventId`:
+- `userId`:
+- `attendedAt`:
 - `createdAt`:

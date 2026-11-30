@@ -1,6 +1,7 @@
 import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
 import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
+import { IA_DEPARTMENT_CODE } from '../../internal-event/domain/internal-event';
 import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
 import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
@@ -278,6 +279,16 @@ const RULES = {
 
   /** US-18.1, 18.2: only Departemen STI manages communities and posts their events. */
   'community:manage': (actor: Actor) => worksIn(actor, STI_DEPARTMENT_CODE),
+
+  /** US-20.2: Mahasiswa TC browse internal events; which ones they see depends on the audience. */
+  'internal-event:view': usesServices,
+
+  /** US-20.1, 20.3: IA functionaries draft and edit events and run their attendance. */
+  'internal-event:manage': (actor: Actor) => worksIn(actor, IA_DEPARTMENT_CODE),
+
+  /** US-20.1: only the Kadep/Sekdep IA publishes an event. */
+  'internal-event:publish': (actor: Actor) =>
+    worksIn(actor, IA_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
 
   /** US-19.3: Mahasiswa TC (and the Admin) browse the merch catalogue. */
   'merch:view': usesServices,

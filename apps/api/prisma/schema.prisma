@@ -145,6 +145,16 @@ enum AttachmentKind {
   DEPOSIT_PROOF
 }
 
+enum EventAudience {
+  FUNGSIONARIS
+  FUNGSIONARIS_DAN_MAHASISWA
+}
+
+enum InternalEventStatus {
+  DRAFT
+  PUBLISHED
+}
+
 enum StockReason {
   INITIAL
   RESTOCK
@@ -271,6 +281,9 @@ model User {
   salesRecorded          Sale[]                @relation("SaleCreatedBy")
   salesCancelled         Sale[]                @relation("SaleCancelledBy")
   profitDeposits         ProfitDeposit[]
+  internalEventsCreated  InternalEvent[]       @relation("InternalEventCreatedBy")
+  internalEventsUpdated  InternalEvent[]       @relation("InternalEventUpdatedBy")
+  eventRegistrations     EventRegistration[]
 }
 
 /// Only the hash is stored. All tokens issued from one login share a familyId, so reuse of a
@@ -644,19 +657,20 @@ model FileAttachment {
   uploadedById String?
   createdAt    DateTime       @default(now())
 
-  document      Document?       @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  uploadedBy    User?           @relation(fields: [uploadedById], references: [id])
-  task          Task?
-  checklistItem ChecklistItem?
-  minutes       Minutes?
-  avatarOf      User?           @relation("UserAvatar")
-  spjItem       SpjItem?
-  aspiration    Aspiration?
-  posterOf      Competition?
-  logoOf        Community?
-  eventPosterOf CommunityEvent?
-  productPhoto  ProductPhoto?
-  depositProof  ProfitDeposit?
+  document            Document?       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  uploadedBy          User?           @relation(fields: [uploadedById], references: [id])
+  task                Task?
+  checklistItem       ChecklistItem?
+  minutes             Minutes?
+  avatarOf            User?           @relation("UserAvatar")
+  spjItem             SpjItem?
+  aspiration          Aspiration?
+  posterOf            Competition?
+  logoOf              Community?
+  eventPosterOf       CommunityEvent?
+  productPhoto        ProductPhoto?
+  depositProof        ProfitDeposit?
+  internalEventPoster InternalEvent?
 
   @@index([documentId])
 }
@@ -1017,4 +1031,50 @@ model ProfitDeposit {
   createdBy User           @relation(fields: [createdById], references: [id])
 
   @@index([depositedOn])
+}
+
+/// US-20: an internal event of Departemen IA. Drafted by any IA functionary, published by the Kadep/Sekdep IA.
+model InternalEvent {
+  id                   String              @id @default(uuid(7))
+  name                 String
+  description          String
+  startsAt             DateTime
+  endsAt               DateTime
+  place                String
+  audience             EventAudience
+  /// Null = no limit.
+  quota                Int?
+  registrationDeadline DateTime
+  posterFileId         String?             @unique
+  status               InternalEventStatus @default(DRAFT)
+  publishedAt          DateTime?
+  /// US-20.3: rotating QR attendance, the same token rules as meetings (US-7).
+  attendanceOpen       Boolean             @default(false)
+  qrSecret             String
+  createdById          String
+  updatedById          String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  poster        FileAttachment?     @relation(fields: [posterFileId], references: [id], onDelete: SetNull)
+  createdBy     User                @relation("InternalEventCreatedBy", fields: [createdById], references: [id])
+  updatedBy     User                @relation("InternalEventUpdatedBy", fields: [updatedById], references: [id])
+  registrations EventRegistration[]
+
+  @@index([status, endsAt])
+}
+
+/// US-20.2: one row per person per event; cancelling deletes it. attendedAt is set by the QR check-in (US-20.3).
+model EventRegistration {
+  id         String    @id @default(uuid(7))
+  eventId    String
+  userId     String
+  attendedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  event InternalEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id])
+
+  @@unique([eventId, userId])
+  @@index([userId])
 }
