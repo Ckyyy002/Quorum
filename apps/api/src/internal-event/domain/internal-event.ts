@@ -46,6 +46,19 @@ export function registerProblem(
 export const cancelProblem = (deadline: Date, now: Date): string | null =>
   now > deadline ? 'Registration has closed; it can no longer be cancelled' : null;
 
+/** US-20.3 (409): attendance opens for a published event, from 30 minutes before it starts (as for meetings). */
+export function openAttendanceProblem(
+  e: { status: 'DRAFT' | 'PUBLISHED'; startsAt: Date },
+  now: Date,
+  earlyMs: number,
+): string | null {
+  if (e.status !== 'PUBLISHED') return 'Publish the event first';
+  if (now.getTime() < e.startsAt.getTime() - earlyMs) {
+    return 'Attendance opens 30 minutes before the event';
+  }
+  return null;
+}
+
 export interface RecapRow {
   department: string | null;
   batchYear: number | null;

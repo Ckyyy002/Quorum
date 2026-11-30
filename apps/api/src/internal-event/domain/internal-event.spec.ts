@@ -2,6 +2,7 @@ import {
   attendanceRecap,
   cancelProblem,
   inAudience,
+  openAttendanceProblem,
   quotaProblem,
   registerProblem,
   scheduleProblem,
@@ -85,5 +86,25 @@ describe('attendanceRecap', () => {
       { label: '2024', registered: 2, attended: 1 },
       { label: 'Tidak diketahui', registered: 1, attended: 1 },
     ]);
+  });
+});
+
+describe('openAttendanceProblem', () => {
+  const startsAt = at('2026-12-10T10:00:00Z');
+  const early = 30 * 60 * 1000;
+
+  it('opens a published event from 30 minutes before it starts', () => {
+    expect(
+      openAttendanceProblem({ status: 'PUBLISHED', startsAt }, at('2026-12-10T09:30:00Z'), early),
+    ).toBeNull();
+    expect(
+      openAttendanceProblem({ status: 'PUBLISHED', startsAt }, at('2026-12-10T09:29:00Z'), early),
+    ).toMatch(/30 minutes/);
+  });
+
+  it('never opens a draft', () => {
+    expect(openAttendanceProblem({ status: 'DRAFT', startsAt }, startsAt, early)).toMatch(
+      /Publish/,
+    );
   });
 });
