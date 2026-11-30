@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarDays,
   CalendarRange,
+  PartyPopper,
   ClipboardList,
   FileText,
   GanttChart,
@@ -127,6 +128,7 @@ export function AppShell() {
             <NavItem to="/aspirasi" icon={Megaphone} label="Aspirasi" />
             <NavItem to="/lomba" icon={Trophy} label="Info lomba" />
             <NavItem to="/komunitas" icon={UsersRound} label="Komunitas" />
+            <NavItem to="/acara" icon={PartyPopper} label="Acara internal" />
             <NavItem to="/merch" icon={Shirt} label="Merch" />
           </NavGroup>
         )}
