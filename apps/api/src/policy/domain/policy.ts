@@ -1,4 +1,5 @@
 import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
+import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
 import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
@@ -270,6 +271,12 @@ const RULES = {
 
   /** US-17.1, 17.2: every functionary of Departemen RT posts, edits and archives them. */
   'competition:manage': (actor: Actor) => worksIn(actor, RT_DEPARTMENT_CODE),
+
+  /** US-18.3: Mahasiswa TC (and the Admin) browse communities and their events. */
+  'community:view': usesServices,
+
+  /** US-18.1, 18.2: only Departemen STI manages communities and posts their events. */
+  'community:manage': (actor: Actor) => worksIn(actor, STI_DEPARTMENT_CODE),
 
   /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
   'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,
