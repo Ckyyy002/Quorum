@@ -135,8 +135,16 @@ enum AttachmentKind {
   AVATAR
   /// Optional attachment of a student aspiration (US-16.1).
   ASPIRATION
-  /// Competition poster (US-17.1).
+  /// Competition or community event poster (US-17.1, 18.2).
   POSTER
+  /// Community logo (US-18.1).
+  LOGO
+}
+
+enum CommunityKind {
+  OLAHRAGA
+  ESPORT
+  LAINNYA
 }
 
 enum CompetitionCategory {
@@ -211,32 +219,36 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  avatar               FileAttachment?       @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
-  refreshTokens        RefreshToken[]
-  passwordResets       PasswordResetToken[]
-  memberships          Membership[]
-  checklistItemsDone   ChecklistItem[]
-  prokersCreated       Proker[]              @relation("ProkerCreatedBy")
-  prokersUpdated       Proker[]              @relation("ProkerUpdatedBy")
-  tasksCreated         Task[]                @relation("TaskCreatedBy")
-  tasksUpdated         Task[]                @relation("TaskUpdatedBy")
-  documentsAuthored    Document[]            @relation("DocumentAuthor")
-  documentsUpdated     Document[]            @relation("DocumentUpdatedBy")
-  adminApprovals       Document[]            @relation("DocumentAdminApprovedBy")
-  financeApprovals     Document[]            @relation("DocumentFinanceApprovedBy")
-  attachmentsUploaded  FileAttachment[]
-  approvalLogs         ApprovalLog[]
-  minutesAuthored      Minutes[]
-  spjUploaded          SpjItem[]             @relation("SpjUploadedBy")
-  evaluationsFilled    ProkerEvaluation[]    @relation("EvaluationFilledBy")
-  evaluationsUpdated   ProkerEvaluation[]    @relation("EvaluationUpdatedBy")
-  spjVerified          SpjItem[]             @relation("SpjVerifiedBy")
-  verifications        StudentVerification[] @relation("VerificationApplicant")
-  verificationsDecided StudentVerification[] @relation("VerificationDecidedBy")
-  aspirations          Aspiration[]          @relation("AspirationAuthor")
-  aspirationResponses  AspirationResponse[]
-  competitionsCreated  Competition[]         @relation("CompetitionCreatedBy")
-  competitionsUpdated  Competition[]         @relation("CompetitionUpdatedBy")
+  avatar                 FileAttachment?       @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  refreshTokens          RefreshToken[]
+  passwordResets         PasswordResetToken[]
+  memberships            Membership[]
+  checklistItemsDone     ChecklistItem[]
+  prokersCreated         Proker[]              @relation("ProkerCreatedBy")
+  prokersUpdated         Proker[]              @relation("ProkerUpdatedBy")
+  tasksCreated           Task[]                @relation("TaskCreatedBy")
+  tasksUpdated           Task[]                @relation("TaskUpdatedBy")
+  documentsAuthored      Document[]            @relation("DocumentAuthor")
+  documentsUpdated       Document[]            @relation("DocumentUpdatedBy")
+  adminApprovals         Document[]            @relation("DocumentAdminApprovedBy")
+  financeApprovals       Document[]            @relation("DocumentFinanceApprovedBy")
+  attachmentsUploaded    FileAttachment[]
+  approvalLogs           ApprovalLog[]
+  minutesAuthored        Minutes[]
+  spjUploaded            SpjItem[]             @relation("SpjUploadedBy")
+  evaluationsFilled      ProkerEvaluation[]    @relation("EvaluationFilledBy")
+  evaluationsUpdated     ProkerEvaluation[]    @relation("EvaluationUpdatedBy")
+  spjVerified            SpjItem[]             @relation("SpjVerifiedBy")
+  verifications          StudentVerification[] @relation("VerificationApplicant")
+  verificationsDecided   StudentVerification[] @relation("VerificationDecidedBy")
+  aspirations            Aspiration[]          @relation("AspirationAuthor")
+  aspirationResponses    AspirationResponse[]
+  competitionsCreated    Competition[]         @relation("CompetitionCreatedBy")
+  competitionsUpdated    Competition[]         @relation("CompetitionUpdatedBy")
+  communitiesCreated     Community[]           @relation("CommunityCreatedBy")
+  communitiesUpdated     Community[]           @relation("CommunityUpdatedBy")
+  communityEventsCreated CommunityEvent[]      @relation("CommunityEventCreatedBy")
+  communityEventsUpdated CommunityEvent[]      @relation("CommunityEventUpdatedBy")
 }
 
 /// Only the hash is stored. All tokens issued from one login share a familyId, so reuse of a
@@ -610,15 +622,17 @@ model FileAttachment {
   uploadedById String?
   createdAt    DateTime       @default(now())
 
-  document      Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  uploadedBy    User?          @relation(fields: [uploadedById], references: [id])
+  document      Document?       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  uploadedBy    User?           @relation(fields: [uploadedById], references: [id])
   task          Task?
   checklistItem ChecklistItem?
   minutes       Minutes?
-  avatarOf      User?          @relation("UserAvatar")
+  avatarOf      User?           @relation("UserAvatar")
   spjItem       SpjItem?
   aspiration    Aspiration?
   posterOf      Competition?
+  logoOf        Community?
+  eventPosterOf CommunityEvent?
 
   @@index([documentId])
 }
@@ -823,4 +837,55 @@ model Competition {
 
   @@index([registrationDeadline])
   @@index([category, level])
+}
+
+/// US-18.1: a student community Departemen STI looks after (sport, e-sport, …).
+model Community {
+  id            String        @id @default(uuid(7))
+  name          String        @unique
+  kind          CommunityKind
+  description   String
+  /// Free text, e.g. "Budi (0812…)" or a LINE id.
+  contactPerson String
+  logoFileId    String?       @unique
+  /// Archived communities leave the main list; their past events stay readable.
+  archivedAt    DateTime?
+  createdById   String
+  updatedById   String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  logo      FileAttachment?  @relation(fields: [logoFileId], references: [id], onDelete: SetNull)
+  createdBy User             @relation("CommunityCreatedBy", fields: [createdById], references: [id])
+  updatedBy User             @relation("CommunityUpdatedBy", fields: [updatedById], references: [id])
+  events    CommunityEvent[]
+
+  @@index([kind])
+}
+
+/// US-18.2: an event of a community, posted by STI. Upcoming or past is derived from endsAt, never stored.
+model CommunityEvent {
+  id           String   @id @default(uuid(7))
+  communityId  String
+  title        String
+  description  String
+  startsAt     DateTime
+  endsAt       DateTime
+  place        String
+  /// External sign-up form, if any.
+  signupLink   String?
+  posterFileId String?  @unique
+  createdById  String
+  updatedById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  community Community       @relation(fields: [communityId], references: [id])
+  poster    FileAttachment? @relation(fields: [posterFileId], references: [id], onDelete: SetNull)
+  createdBy User            @relation("CommunityEventCreatedBy", fields: [createdById], references: [id])
+  updatedBy User            @relation("CommunityEventUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([communityId])
+  @@index([startsAt])
+  @@index([endsAt])
 }

@@ -317,6 +317,34 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
+"Community" {
+  String id PK
+  String name UK
+  CommunityKind kind
+  String description
+  String contactPerson
+  String logoFileId FK,UK "nullable"
+  DateTime archivedAt "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"CommunityEvent" {
+  String id PK
+  String communityId FK
+  String title
+  String description
+  DateTime startsAt
+  DateTime endsAt
+  String place
+  String signupLink "nullable"
+  String posterFileId FK,UK "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -386,6 +414,13 @@ erDiagram
 "Competition" |o--o| "FileAttachment" : poster
 "Competition" }o--|| "User" : createdBy
 "Competition" }o--|| "User" : updatedBy
+"Community" |o--o| "FileAttachment" : logo
+"Community" }o--|| "User" : createdBy
+"Community" }o--|| "User" : updatedBy
+"CommunityEvent" }o--|| "Community" : community
+"CommunityEvent" |o--o| "FileAttachment" : poster
+"CommunityEvent" }o--|| "User" : createdBy
+"CommunityEvent" }o--|| "User" : updatedBy
 ```
 
 ### `User`
@@ -826,6 +861,44 @@ Properties as follows:
 - `link`:
 - `posterFileId`:
 - `archivedAt`: US-17.2: archived = hidden from the main list, still found by a search.
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `Community`
+
+US-18.1: a student community Departemen STI looks after (sport, e-sport, …).
+
+Properties as follows:
+
+- `id`:
+- `name`:
+- `kind`:
+- `description`:
+- `contactPerson`: Free text, e.g. "Budi (0812…)" or a LINE id.
+- `logoFileId`:
+- `archivedAt`: Archived communities leave the main list; their past events stay readable.
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `CommunityEvent`
+
+US-18.2: an event of a community, posted by STI. Upcoming or past is derived from endsAt, never stored.
+
+Properties as follows:
+
+- `id`:
+- `communityId`:
+- `title`:
+- `description`:
+- `startsAt`:
+- `endsAt`:
+- `place`:
+- `signupLink`: External sign-up form, if any.
+- `posterFileId`:
 - `createdById`:
 - `updatedById`:
 - `createdAt`:

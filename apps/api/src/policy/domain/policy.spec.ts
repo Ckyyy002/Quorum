@@ -533,3 +533,12 @@ describe('competitions (US-17)', () => {
     expect(can(admin, 'competition:manage')).toBe(false);
   });
 });
+
+describe('communities (US-18)', () => {
+  it('lets every Mahasiswa TC browse and only Departemen STI manage', () => {
+    expect(can({ ...guest, verifiedStudent: true }, 'community:view')).toBe(true);
+    expect(can(guest, 'community:view')).toBe(false);
+    expect(can(member('STAFF', { departmentCode: 'STI' }), 'community:manage')).toBe(true);
+    expect(can(member('STAFF', { departmentCode: 'RT' }), 'community:manage')).toBe(false);
+  });
+});
