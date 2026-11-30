@@ -178,7 +178,7 @@ describe('Aspirations (e2e)', () => {
 
       expect(publicRow).not.toHaveProperty('author');
       expect(publicRow).not.toHaveProperty('trackingCode');
-      expect(swRow.author?.id).toBe(student.id);
+      expect(swRow?.author?.id).toBe(student.id);
     });
 
     it('filters by category and status and searches title and body', async () => {
@@ -187,7 +187,7 @@ describe('Aspirations (e2e)', () => {
 
       expect((await list(srdStaff, '?category=AKADEMIK')).data).toHaveLength(1);
       expect((await list(srdStaff, '?status=RESOLVED')).meta.total).toBe(0);
-      expect((await list(srdStaff, '?q=uas')).data[0].title).toBe('Jadwal UAS bentrok');
+      expect((await list(srdStaff, '?q=uas')).data[0]?.title).toBe('Jadwal UAS bentrok');
     });
 
     it('counts visible aspirations per category and status', async () => {
