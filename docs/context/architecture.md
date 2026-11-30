@@ -119,11 +119,17 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/aspirations/:id/responses` — SW functionaries (`aspiration:manage`) — `{status, body ≥ 10}`; 409 for a move `canMove` refuses or a concurrent move; emits `aspiration.responded` (named authors only)
 - `POST /api/v1/aspirations/:id/hide` — `aspiration:manage` — `{reason ≥ 10}`; 409 when hidden already
 - `GET /api/v1/aspirations/:id/file` — SW, or the named author (403 for others, 404 when hidden)
-- `POST /api/v1/competitions` — RT functionaries (`competition:manage`) — US-17.1, multipart fields + optional `file` poster (image ≤ 2 MB, `PosterFileInterceptor`); 400 for a deadline that has passed
+- `POST /api/v1/competitions` — RT functionaries (`competition:manage`) — US-17.1, multipart fields + optional `file` poster (image ≤ 2 MB, `ImageFileInterceptor`); 400 for a deadline that has passed
 - `PATCH /api/v1/competitions/:id` — RT — US-17.2, any fields; a new poster replaces and deletes the old one
 - `POST /api/v1/competitions/:id/archive` — RT — 409 archived already
 - `GET /api/v1/competitions?category&level&status=OPEN|CLOSED&deadlineFrom&deadlineTo&q&page&sort=registrationDeadline|createdAt` — Mahasiswa TC + Admin (`competition:view`) — US-17.3, nearest deadline first; archived ones only when `q` is given; every row carries the derived `status` (`competitionStatus`; the filter uses `statusRange`)
 - `GET /api/v1/competitions/:id`, `GET /api/v1/competitions/:id/poster` — `competition:view` — 404 unknown or no poster
+- `POST /api/v1/communities`, `PATCH /api/v1/communities/:id` — STI functionaries (`community:manage`) — US-18.1, multipart + optional `file` logo (image ≤ 2 MB); 409 duplicate name; a new logo deletes the old one
+- `POST /api/v1/communities/:id/archive` — STI — 409 archived already
+- `GET /api/v1/communities?kind&archived&q&page` (by name), `GET /api/v1/communities/:id`, `GET …/:id/logo` — Mahasiswa TC + Admin (`community:view`); archived ones only with `archived=true`
+- `POST /api/v1/community-events`, `PATCH /api/v1/community-events/:id` — STI — US-18.2, multipart + optional poster; 400 end ≤ start or already ended (`scheduleProblem`, checked on the merged schedule when editing); 404 unknown / 409 archived community; `signupLink: ''` clears it
+- `GET /api/v1/community-events?communityId&kind&past&from&to&q&page` — `community:view` — US-18.3: upcoming (endsAt > now) soonest first, `past=true` is the archive, latest first; `from`/`to` are inclusive WIB days on the start; each row carries `phase`
+- `GET /api/v1/community-events/:id`, `GET …/:id/poster` — `community:view`
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
@@ -150,7 +156,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `PATCH|DELETE /api/v1/tasks/:id` — D, B, P — edit / reassign (emits `task.assigned` for a new assignee) / hard delete (204)
 - `POST /api/v1/tasks/:id/status` — D, B, P, assignee — TODO → IN_PROGRESS → DONE, DONE → IN_PROGRESS (400 on a skip); DONE sets `completedAt`
 - `PATCH /api/v1/me` `{name?, nrp?}` — any logged-in user — US-1.5; `email` in the body → 400 (not whitelisted); NRP taken → 409; `nrp: null` clears it
-- `PUT /api/v1/me/avatar` — any logged-in user — multipart `file`, JPG/PNG/WebP by magic bytes (400), > 2 MB → 413 (`AvatarFileInterceptor`); stores a FileAttachment (kind AVATAR), links it, then removes the old one
+- `PUT /api/v1/me/avatar` — any logged-in user — multipart `file`, JPG/PNG/WebP by magic bytes (400), > 2 MB → 413 (`ImageFileInterceptor`); stores a FileAttachment (kind AVATAR), links it, then removes the old one
 - `GET /api/v1/users/:id/avatar` — any logged-in user — the picture; 404 when none
 - `GET /api/v1/me/tasks?status&prokerId&source&deadlineFrom&deadlineTo` — any logged-in user — my tasks in the active period, nearest deadline first
 - `PUT /api/v1/tasks/:id/evidence` — D, B, P, assignee — multipart `evidenceUrl` and/or `file` (400 neither / bad type, 413 > 10 MB); DONE needs it (ADR-0005)
@@ -195,7 +201,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
 - The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
   department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
-  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
+  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
   `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the

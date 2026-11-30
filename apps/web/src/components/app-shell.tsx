@@ -14,6 +14,7 @@ import {
   Network,
   Trophy,
   UserCog,
+  UsersRound,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -124,6 +125,7 @@ export function AppShell() {
           <NavGroup title="LAYANAN">
             <NavItem to="/aspirasi" icon={Megaphone} label="Aspirasi" />
             <NavItem to="/lomba" icon={Trophy} label="Info lomba" />
+            <NavItem to="/komunitas" icon={UsersRound} label="Komunitas" />
           </NavGroup>
         )}
         {user.isAdmin && (

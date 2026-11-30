@@ -29,14 +29,21 @@
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-14 Mahasiswa TC | 14.1 + 14.2 done (PR #76; #17 open for 14.3) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
-| US-17 RT competitions | Built (`feat/QRM-17-01-competitions`, PR open) | 17.1–17.3 API + web; not yet clicked through in a browser |
+| US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
+| US-18 STI communities | Built (`feat/QRM-18-01-communities`, PR open) | 18.1–18.3 API + web; not yet clicked through in a browser |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-17 (`feat/QRM-17-01-competitions`): `CompetitionModule`; migration `competition` (Competition, enums
+- US-18 (`feat/QRM-18-01-communities`): `CommunityModule` (two controllers: `/communities`, `/community-events`);
+  migration `community` (Community, CommunityEvent, enum CommunityKind, AttachmentKind LOGO);
+  `community/domain/community.ts` (`eventPhase`, `phaseRange`, `scheduleProblem`); rules `community:view|manage`.
+  Avatars, posters and logos now share `IMAGE_FILES` + `ImageFileInterceptor` (renamed from the avatar ones). Web:
+  `features/community` (`/komunitas` tabs upcoming / archive / communities, `/komunitas/:id`, `/komunitas/acara/:id`,
+  forms in `community-forms.tsx`, `UpcomingEventsCard` on the Mahasiswa TC home).
+- US-17 (PR #79): `CompetitionModule`; migration `competition` (Competition, enums
   CompetitionCategory/Level, AttachmentKind POSTER); `competition/domain/competition.ts` (`competitionStatus`,
-  `statusRange`, `deadlineProblem`); rules `competition:view|manage`; `POSTER_FILES` + `PosterFileInterceptor` (= avatar
-  rules, 2 MB). Web: `features/competition` (`/lomba` grid with filters, `/lomba/:id` with poster + RT edit/archive,
+  `statusRange`, `deadlineProblem`); rules `competition:view|manage`; `IMAGE_FILES` + `ImageFileInterceptor` (shared
+  with avatars, 2 MB). Web: `features/competition` (`/lomba` grid with filters, `/lomba/:id` with poster + RT edit/archive,
   menu "Info lomba", `UpcomingCompetitionsCard` on the Mahasiswa TC home).
 - US-16 (PR #78): `AspirationModule`; migration `aspiration` (Aspiration, AspirationResponse,
   enums AspirationCategory/Status, AttachmentKind ASPIRATION, FileAttachment.uploadedById nullable; trgm DROP INDEX
@@ -99,8 +106,8 @@
   `dashboard:organization|budget`. Web: `features/dashboard/home-page.tsx` replaces the greeting-only `App.tsx`:
   "Perlu tindakanmu" for every member, then department / organization / budget sections by position.
 - US-1.5 (#58, `feat/QRM-01-05-profile-avatar`): migration `profile_avatar` (User.avatarPath → avatarFileId FK to
-  FileAttachment, kind AVATAR; hand-trimmed so the pg_trgm indexes stay), `UpdateMeDto`, `AVATAR_FILES` +
-  `AvatarFileInterceptor` (2 MB), `UsersService.updateMe|setAvatar|avatar`. Web: `/profil` (RHF+Zod form, picture
+  FileAttachment, kind AVATAR; hand-trimmed so the pg_trgm indexes stay), `UpdateMeDto`, `IMAGE_FILES` +
+  `ImageFileInterceptor` (2 MB), `UsersService.updateMe|setAvatar|avatar`. Web: `/profil` (RHF+Zod form, picture
   upload), `Avatar` in the header (blob fetch, initials fallback), `useAuth().setUser`.
 - Notifications (#56, `feat/QRM-00-01-notifications`): `NotificationModule` (listener, repository, `audience.ts`,
   Handlebars `templates.ts`, Nodemailer `MailService`); emails for proker, task, document and meeting events
@@ -182,13 +189,13 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 659 tests): statements 99.25%, branches 88.92% (reported, not enforced), functions 99.77%, lines 99.72%.
+- api (Jest, unit + e2e, 683 tests): statements 99.28%, branches 88.8% (reported, not enforced), functions 99.78%, lines 99.73%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
 ## Next steps
-1. Click US-16 and US-17 through in a browser (student named + anonymous aspiration, SW respond/hide; RT post with
-   poster, edit, archive, search finds archived), then continue with US-18 STI communities (#21).
+1. Click US-16, 17 and 18 through in a browser (aspirations named + anonymous with SW respond/hide; RT post, edit,
+   archive, search; STI community + event with poster, archive tab), then continue with US-19 EDD merch (#22).
 2. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 3. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -279,6 +286,11 @@
   create and on edit; an archived competition is found only by a search (`q`), stays editable and cannot be unarchived;
   the API lists every status by default, the web page opens on "Buka"; posters follow the avatar rules (JPG/PNG/WebP,
   2 MB); every RT functionary manages competitions; no emails.
+
+- US-18 (chosen, tell the user if wrong): an event is "past" once it has ended (endsAt), so a running event is still
+  upcoming; an event cannot be posted or moved into the past (400); an archived community keeps its events visible but
+  cannot post new ones (409) and cannot be unarchived; community names are unique across all time; events have no
+  delete; every STI functionary manages; no emails.
 
 ## Open questions / blockers
 - (none)

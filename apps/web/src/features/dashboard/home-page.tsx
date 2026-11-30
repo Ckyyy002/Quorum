@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { MyAspirationsCard } from '@/features/aspiration/my-aspirations-card';
 import { useAuth } from '@/features/auth/auth-context';
+import { UpcomingEventsCard } from '@/features/community/upcoming-events-card';
 import { UpcomingCompetitionsCard } from '@/features/competition/upcoming-competitions-card';
 import { TYPE_LABEL as DOCUMENT_TYPE_LABEL } from '@/features/document/document-api';
 import { DocumentStatusBadge } from '@/features/document/document-section';
@@ -60,8 +61,9 @@ export function HomePage() {
       {m && <Inbox />}
       {!m && !user.isAdmin && <VerificationCard verified={user.isMahasiswaTc} />}
       {!m && user.isMahasiswaTc && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-3">
           <UpcomingCompetitionsCard />
+          <UpcomingEventsCard />
           <MyAspirationsCard />
         </div>
       )}
