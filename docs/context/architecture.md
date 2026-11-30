@@ -75,6 +75,8 @@ A failure is logged, never thrown: the request already succeeded.
 | `task.assigned` | the assignee (also meeting next actions) |
 | `document.status-changed` | IN_REVIEW → covering Sekjen Adm + Keu (all holders of a role nobody covers); REVIEWED → Ketua; REVISION (with the note) / APPROVED → author + Dept leads; never the actor; nothing when the status stays |
 | `meeting.scheduled|updated|cancelled`, `minutes.published` | invitees except the organizer |
+| `verification.decided` | the applicant |
+| `aspiration.responded` | the author of a named aspiration (anonymous ones have nobody) |
 
 Scheduled reminders (US-10, `ReminderService`, `@nestjs/schedule`): daily 07:00 WIB, tasks due tomorrow → assignee;
 checklist items and open document deadlines due in two days → PIC + Dept leads (Sekjen Bidang for a special biro),
@@ -108,6 +110,15 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/verifications?status&batchYear&q&page` — Admin (`verification:manage`) — US-14.2 list; `q` on name or NRP
 - `POST /api/v1/verifications/:id/approve|reject|revoke` — Admin — `decide()` transitions; reject/revoke need `{reason}` ≥ 10; approval copies the NRP to the account in the same transaction (409 if taken meanwhile); emits `verification.decided` → email to the applicant
 - `GET /api/v1/me` also returns `isMahasiswaTc` (active membership or an APPROVED verification)
+- `POST /api/v1/aspirations` — Mahasiswa TC + Admin (`aspiration:use`) — US-16.1, multipart `{category, title, body, anonymous}` + optional `file` (≤ 5 MB → 413); returns the tracking code; 429 past 3 per WIB day (`AspirationLimitStore`, in memory, anonymous ones included)
+- `GET /api/v1/aspirations?category&status&q&page&sort=createdAt|updatedAt` — `aspiration:use` — US-16.3: never author, code or file; SW gets hidden ones, authors and responders (`SW_SELECT`)
+- `GET /api/v1/aspirations/stats` — `aspiration:use` — counts per category and status (visible only)
+- `GET /api/v1/me/aspirations` — `aspiration:use` — US-16.4 my named, visible aspirations with code and file
+- `GET /api/v1/aspirations/track/:code` — `aspiration:use` — case-insensitive; 400 malformed, 404 unknown or hidden
+- `GET /api/v1/aspirations/:id` — `aspiration:use` — 404 when hidden, except for SW
+- `POST /api/v1/aspirations/:id/responses` — SW functionaries (`aspiration:manage`) — `{status, body ≥ 10}`; 409 for a move `canMove` refuses or a concurrent move; emits `aspiration.responded` (named authors only)
+- `POST /api/v1/aspirations/:id/hide` — `aspiration:manage` — `{reason ≥ 10}`; 409 when hidden already
+- `GET /api/v1/aspirations/:id/file` — SW, or the named author (403 for others, 404 when hidden)
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
@@ -177,6 +188,10 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 
 ## Authorization
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
+- The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
+  department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
+  (`aspiration:manage` = department code `SW`). Services that change what they return by role call
+  `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the
   resource named by `:id` (404 if missing) before evaluating the rule (403 if denied).
