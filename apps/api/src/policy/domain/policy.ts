@@ -1,6 +1,7 @@
 import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
 import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
+import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
 import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
 
@@ -277,6 +278,20 @@ const RULES = {
 
   /** US-18.1, 18.2: only Departemen STI manages communities and posts their events. */
   'community:manage': (actor: Actor) => worksIn(actor, STI_DEPARTMENT_CODE),
+
+  /** US-19.3: Mahasiswa TC (and the Admin) browse the merch catalogue. */
+  'merch:view': usesServices,
+
+  /** US-19.1, 19.2: EDD functionaries keep products, stock and sales. */
+  'merch:manage': (actor: Actor) => worksIn(actor, EDD_DEPARTMENT_CODE),
+
+  /** US-19.1 (cost price), 19.4: EDD and the Sekjen Keuangan read costs, the sales report and deposits. */
+  'merch:report': (actor: Actor) =>
+    worksIn(actor, EDD_DEPARTMENT_CODE) || actor.membership?.roleGroup === 'SEKJEN_KEU',
+
+  /** US-19.4: only the Kadep/Sekdep of EDD records profit deposits to the HMTC treasury. */
+  'merch:deposit': (actor: Actor) =>
+    worksIn(actor, EDD_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
 
   /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
   'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,
