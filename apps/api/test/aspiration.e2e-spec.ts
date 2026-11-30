@@ -190,6 +190,14 @@ describe('Aspirations (e2e)', () => {
       expect((await list(srdStaff, '?q=uas')).data[0]?.title).toBe('Jadwal UAS bentrok');
     });
 
+    it('sorts by createdAt or updatedAt and refuses any other field with 400', async () => {
+      await created(student.token, { title: 'Aspirasi pertama' });
+      await created(student.token, { title: 'Aspirasi kedua' });
+
+      expect((await list(srdStaff, '?sort=createdAt:asc')).data[0]?.title).toBe('Aspirasi pertama');
+      await http().get('/api/v1/aspirations?sort=title:asc').set(bearer(srdStaff)).expect(400);
+    });
+
     it('counts visible aspirations per category and status', async () => {
       await created(student.token);
       await created(student.token);
@@ -230,6 +238,10 @@ describe('Aspirations (e2e)', () => {
       await file(student.token).expect(200);
       await file(swStaff).expect(200);
       await file(other.token).expect(403);
+      await http()
+        .get('/api/v1/aspirations/0190d6c2-0000-7000-8000-000000000000/file')
+        .set(bearer(student.token))
+        .expect(404);
     });
   });
 
