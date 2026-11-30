@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { isUniqueViolation } from '../common/prisma-errors';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { EVIDENCE_FILE_SELECT } from '../upload/upload.repository';
@@ -120,14 +119,12 @@ export class InternalEventRepository {
         select: { registrationDeadline: true, quota: true },
       });
       const registered = await tx.eventRegistration.count({ where: { eventId } });
+      // Inside the lock the checks cannot go stale; the unique index on (eventId, userId) stays as a backstop.
+      const mine = await tx.eventRegistration.count({ where: { eventId, userId } });
+      if (mine > 0) return { ok: false, problem: 'You are registered already' };
       const problem = registerProblem(event, registered, now);
       if (problem) return { ok: false, problem };
-      try {
-        await tx.eventRegistration.create({ data: { eventId, userId } });
-      } catch (e) {
-        if (isUniqueViolation(e)) return { ok: false, problem: 'You are registered already' };
-        throw e;
-      }
+      await tx.eventRegistration.create({ data: { eventId, userId } });
       return { ok: true };
     });
   }

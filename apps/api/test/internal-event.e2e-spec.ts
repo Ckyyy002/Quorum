@@ -187,6 +187,15 @@ describe('Internal events (e2e)', () => {
         .expect(404);
     });
 
+    it('keeps one registration when the same person double-clicks', async () => {
+      const e = await published();
+
+      const results = await Promise.all([register(e.id, student), register(e.id, student)]);
+
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect(await prisma.eventRegistration.count({ where: { eventId: e.id } })).toBe(1);
+    });
+
     it('keeps a functionaries-only event closed to students (403)', async () => {
       const e = await published({ audience: 'FUNGSIONARIS' });
 
