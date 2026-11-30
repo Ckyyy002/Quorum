@@ -31,11 +31,18 @@
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
-| US-19 EDD merch | Built (`feat/QRM-19-01-merch`, PR open) | 19.1–19.4 API + web; not yet clicked through in a browser |
+| US-19 EDD merch | Done (PR #81) | 19.1–19.4 API + web; not yet clicked through in a browser |
+| US-20 IA internal events | Built (`feat/QRM-20-01-internal-events`, PR open) | 20.1–20.3 API + web; not yet clicked through in a browser |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-19 (`feat/QRM-19-01-merch`): `MerchModule` (`ProductController`, `SalesController`); migrations `merch` (Product,
+- US-20 (`feat/QRM-20-01-internal-events`): `InternalEventModule`; migration `internal_event` (InternalEvent,
+  EventRegistration, enums EventAudience/InternalEventStatus); `internal-event/domain/internal-event.ts` (`inAudience`,
+  `scheduleProblem`, `quotaProblem`, `registerProblem`, `cancelProblem`, `openAttendanceProblem`, `attendanceRecap`);
+  QR tokens reuse `meeting/domain/attendance-rules`; registration locks the event row (`FOR UPDATE`) so the last seat
+  and a double click are safe (e2e races). Web: `features/internal-event` (`/acara`, `/acara/:id` with QR + recap,
+  `/acara/:id/hadir`, `UpcomingInternalEventsCard`).
+- US-19 (PR #81): `MerchModule` (`ProductController`, `SalesController`); migrations `merch` (Product,
   ProductVariant, ProductPhoto, StockMovement, Sale, ProfitDeposit, enums StockReason/PaymentMethod, AttachmentKind
   PRODUCT_PHOTO/DEPOSIT_PROOF) and hand-written `merch_stock_check` (CHECK stock >= 0); `merch/domain/merch.ts`
   (`availability`, `photoProblem`, `salesReport`); rules `merch:view|manage|report|deposit`; the e2e proves two
@@ -196,14 +203,14 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 712 tests): statements 99.33%, branches 88.62% (reported, not enforced), functions 99.8%, lines 99.75%.
+- api (Jest, unit + e2e, 738 tests): statements 99.37%, branches 88.71% (reported, not enforced), functions 99.81%, lines 99.77%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
 ## Next steps
 1. Click US-16 … 19 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
-   EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD), then continue with US-20 IA
-   internal events (#23).
+   EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD; IA event draft → publish →
+   register → QR check-in → recap), then continue with US-21 EA partners and alumni (#24).
 2. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 3. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -306,6 +313,14 @@
   product price and may be lowered (discount); the Sekjen Keuangan also sees stock numbers; archived products sell and
   restock nothing; the report adds the total deposited in the same range; a deposit proof may be a photo, PDF or Office
   file up to 10 MB.
+
+- US-20 (chosen, tell the user if wrong): every Mahasiswa TC sees published events with their audience label, and only
+  registering is limited (403 for students on a functionaries-only event); drafts are IA-only (404); any IA functionary
+  drafts and edits, only the Kadep/Sekdep IA publishes; there is no unpublish or delete; the registration deadline may
+  not be after the start; cancelling is allowed until the deadline (deletes the registration); attendance opens 30 min
+  before the start like meetings and only registered people check in (no manual marks); the recap groups by the
+  department of the active jabatan ("Tanpa departemen" for students) and by the batch of the approved Mahasiswa TC
+  verification ("Tidak diketahui" for functionaries without one); no emails.
 
 ## Open questions / blockers
 - (none)
