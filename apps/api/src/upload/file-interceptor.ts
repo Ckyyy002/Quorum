@@ -17,6 +17,9 @@ export const AvatarFileInterceptor = FileInterceptor('file', {
   limits: { fileSize: MAX_AVATAR_BYTES, files: 1 },
 });
 
+/** US-17.1: posters share the avatar's 2 MB limit. */
+export const PosterFileInterceptor = AvatarFileInterceptor;
+
 /** US-16.1: same, with the 5 MB aspiration limit. */
 export const AspirationFileInterceptor = FileInterceptor('file', {
   storage: memoryStorage(),

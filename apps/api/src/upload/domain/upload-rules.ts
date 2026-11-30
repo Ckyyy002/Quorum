@@ -36,6 +36,8 @@ export const AVATAR_FILES: Accept = {
   label: 'JPG, PNG or WebP',
 };
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+/** US-17.1: a competition poster is an image of at most 2 MB, the same rule as a profile picture. */
+export const POSTER_FILES = AVATAR_FILES;
 /** US-16.1: an aspiration's optional attachment, at most 5 MB (AspirationFileInterceptor). */
 export const MAX_ASPIRATION_BYTES = 5 * 1024 * 1024;
 /** US-13.2 AC1: a receipt is a photo or a scan. */
