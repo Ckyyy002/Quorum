@@ -28,11 +28,17 @@
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-14 Mahasiswa TC | 14.1 + 14.2 done (PR #76; #17 open for 14.3) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
-| US-16 SW aspirations | Built (`feat/QRM-16-01-aspirations`, PR open) | 16.1–16.4 API + web; not yet clicked through in a browser |
+| US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
+| US-17 RT competitions | Built (`feat/QRM-17-01-competitions`, PR open) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-16 (`feat/QRM-16-01-aspirations`): `AspirationModule`; migration `aspiration` (Aspiration, AspirationResponse,
+- US-17 (`feat/QRM-17-01-competitions`): `CompetitionModule`; migration `competition` (Competition, enums
+  CompetitionCategory/Level, AttachmentKind POSTER); `competition/domain/competition.ts` (`competitionStatus`,
+  `statusRange`, `deadlineProblem`); rules `competition:view|manage`; `POSTER_FILES` + `PosterFileInterceptor` (= avatar
+  rules, 2 MB). Web: `features/competition` (`/lomba` grid with filters, `/lomba/:id` with poster + RT edit/archive,
+  menu "Info lomba", `UpcomingCompetitionsCard` on the Mahasiswa TC home).
+- US-16 (PR #78): `AspirationModule`; migration `aspiration` (Aspiration, AspirationResponse,
   enums AspirationCategory/Status, AttachmentKind ASPIRATION, FileAttachment.uploadedById nullable; trgm DROP INDEX
   lines removed by hand); `aspiration/domain/aspiration.ts` (`canMove`, `dailyLimitReached`/`countOne`,
   `trackingCode`); `AspirationLimitStore` (in memory, `shortcut:` comment); rules `aspiration:use|manage`, Actor gains
@@ -176,13 +182,13 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 638 tests): statements 99.22%, branches 89.02% (reported, not enforced), functions 99.77%, lines 99.71%.
+- api (Jest, unit + e2e, 659 tests): statements 99.25%, branches 88.92% (reported, not enforced), functions 99.77%, lines 99.72%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
 ## Next steps
-1. Click US-16 through in a browser (student named + anonymous, SW respond/hide), then merge and continue with
-   US-17 RT competitions (#20).
+1. Click US-16 and US-17 through in a browser (student named + anonymous aspiration, SW respond/hide; RT post with
+   poster, edit, archive, search finds archived), then continue with US-18 STI communities (#21).
 2. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 3. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -268,6 +274,11 @@
 - US-16 (chosen, tell the user if wrong): SW is the department with code `SW` in the active period; the Admin may read
   but not respond; hiding sends no email; an anonymous author cannot download their own attachment (no author to
   check); title ≥ 5, body ≥ 20, response/reason ≥ 10 characters; responses show no responder name outside SW.
+
+- US-17 (chosen, tell the user if wrong): the deadline is a WIB day (open through 23:59 WIB); a past deadline is a 400 on
+  create and on edit; an archived competition is found only by a search (`q`), stays editable and cannot be unarchived;
+  the API lists every status by default, the web page opens on "Buka"; posters follow the avatar rules (JPG/PNG/WebP,
+  2 MB); every RT functionary manages competitions; no emails.
 
 ## Open questions / blockers
 - (none)
