@@ -155,7 +155,20 @@ describe('Merch (e2e)', () => {
 
       await http().post('/api/v1/products').set(bearer(eddStaff)).send(hoodie).expect(409);
       await add('M').expect(409);
-      await add('XL').expect(201);
+      const withXl = (
+        await http()
+          .post(`/api/v1/products/${p.id}/variants`)
+          .set(bearer(eddStaff))
+          .send({ name: 'XL', stock: 2 })
+          .expect(201)
+      ).body as Product;
+      expect(await movementSum(variant(withXl, 'XL').id)).toBe(2);
+      const kaos = await createProduct({ ...hoodie, name: 'Kaos HMTC' });
+      await http()
+        .patch(`/api/v1/products/${kaos.id}`)
+        .set(bearer(eddStaff))
+        .send({ name: hoodie.name })
+        .expect(409);
       await http()
         .post('/api/v1/products')
         .set(bearer(eddStaff))
@@ -183,6 +196,7 @@ describe('Merch (e2e)', () => {
         .set(bearer(eddStaff))
         .send({ price: 160_000 })
         .expect(200);
+      await http().post(`/api/v1/products/${p.id}/photos`).set(bearer(eddStaff)).expect(400);
       await upload().expect(201);
       await upload().expect(201);
       const third = (await upload().expect(201)).body as Product;
