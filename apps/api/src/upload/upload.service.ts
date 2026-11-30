@@ -26,10 +26,13 @@ export class UploadService {
     return this.store(file, userId, { kind: 'EVIDENCE', accept: EVIDENCE_FILES });
   }
 
-  /** Checks the content, writes it under a random name and records it. 400 for a type that is not allowed. */
+  /**
+   * Checks the content, writes it under a random name and records it. 400 for a type that is not allowed.
+   * `userId` is null only for an anonymous aspiration, whose file must not point at its author.
+   */
   async store(
     file: Express.Multer.File,
-    userId: string,
+    userId: string | null,
     opts: { kind: AttachmentKind; accept: Accept; documentId?: string; version?: number },
   ) {
     const check = checkUpload(file.mimetype, await fileTypeFromBuffer(file.buffer), opts.accept);

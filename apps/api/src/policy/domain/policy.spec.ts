@@ -496,3 +496,26 @@ describe('policy', () => {
     expect(can(member('STAFF', { id: 'm2' }), 'task:manage', { periodActive: true })).toBe(false);
   });
 });
+
+describe('aspirations (US-16)', () => {
+  it('lets every Mahasiswa TC and the Admin use aspirations, not an unverified guest', () => {
+    const verified: Actor = { ...guest, verifiedStudent: true };
+
+    expect(can(member('STAFF'), 'aspiration:use')).toBe(true);
+    expect(can(verified, 'aspiration:use')).toBe(true);
+    expect(can(admin, 'aspiration:use')).toBe(true);
+    expect(can(guest, 'aspiration:use')).toBe(false);
+  });
+
+  it('lets every functionary of Departemen SW manage them, nobody else', () => {
+    expect(can(member('STAFF', { departmentCode: 'SW' }), 'aspiration:manage')).toBe(true);
+    expect(can(member('KEPALA_DEPARTEMEN', { departmentCode: 'SW' }), 'aspiration:manage')).toBe(
+      true,
+    );
+    expect(can(member('KEPALA_DEPARTEMEN', { departmentCode: 'SRD' }), 'aspiration:manage')).toBe(
+      false,
+    );
+    expect(can(member('KETUA'), 'aspiration:manage')).toBe(false);
+    expect(can(admin, 'aspiration:manage')).toBe(false);
+  });
+});

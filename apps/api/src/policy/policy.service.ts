@@ -31,6 +31,7 @@ export class PolicyService {
     return {
       userId,
       isAdmin: user.isAdmin,
+      verifiedStudent: user.verifiedStudent,
       membership: await this.repo.findActorMembership(userId),
     };
   }

@@ -204,7 +204,7 @@ erDiagram
   String originalName
   Int version "nullable"
   AttachmentKind kind
-  String uploadedById FK
+  String uploadedById FK "nullable"
   DateTime createdAt
 }
 "ApprovalLog" {
@@ -279,6 +279,28 @@ erDiagram
   DateTime decidedAt "nullable"
   DateTime createdAt
 }
+"Aspiration" {
+  String id PK
+  String authorId FK "nullable"
+  String trackingCode UK
+  AspirationCategory category
+  String title
+  String body
+  AspirationStatus status
+  String fileId FK,UK "nullable"
+  DateTime hiddenAt "nullable"
+  String hiddenReason "nullable"
+  DateTime createdAt
+  DateTime updatedAt
+}
+"AspirationResponse" {
+  String id PK
+  String aspirationId FK
+  AspirationStatus status
+  String body
+  String responderId FK
+  DateTime createdAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -323,7 +345,7 @@ erDiagram
 "SpjItem" }o--o| "User" : verifiedBy
 "StepDeadline" }o--|| "Document" : document
 "FileAttachment" }o--o| "Document" : document
-"FileAttachment" }o--|| "User" : uploadedBy
+"FileAttachment" }o--o| "User" : uploadedBy
 "ApprovalLog" }o--|| "Document" : document
 "ApprovalLog" }o--|| "User" : actor
 "Meeting" }o--|| "Period" : period
@@ -341,6 +363,10 @@ erDiagram
 "Attendance" }o--|| "Membership" : membership
 "StudentVerification" }o--|| "User" : user
 "StudentVerification" }o--o| "User" : decidedBy
+"Aspiration" }o--o| "User" : author
+"Aspiration" |o--o| "FileAttachment" : file
+"AspirationResponse" }o--|| "Aspiration" : aspiration
+"AspirationResponse" }o--|| "User" : responder
 ```
 
 ### `User`
@@ -629,7 +655,7 @@ Properties as follows:
 - `originalName`:
 - `version`:
 - `kind`:
-- `uploadedById`:
+- `uploadedById`: Null only for the attachment of an anonymous aspiration, which must not point at its author (US-16.1).
 - `createdAt`:
 
 ### `ApprovalLog`
@@ -730,4 +756,37 @@ Properties as follows:
 - `reason`: Why the Admin rejected or revoked it; shown to the applicant.
 - `decidedById`:
 - `decidedAt`:
+- `createdAt`:
+
+### `Aspiration`
+
+US-16: a student aspiration handled by Departemen SW. An anonymous one has no authorId at all, not even
+for SW; its author follows it with the trackingCode.
+
+Properties as follows:
+
+- `id`:
+- `authorId`:
+- `trackingCode`:
+- `category`:
+- `title`:
+- `body`:
+- `status`:
+- `fileId`:
+- `hiddenAt`: US-16.2: hidden by SW as inappropriate; then it is a 404 for everyone outside SW.
+- `hiddenReason`:
+- `createdAt`:
+- `updatedAt`:
+
+### `AspirationResponse`
+
+US-16.2: every status change carries SW's written response; the list is the public history.
+
+Properties as follows:
+
+- `id`:
+- `aspirationId`:
+- `status`:
+- `body`:
+- `responderId`:
 - `createdAt`:
