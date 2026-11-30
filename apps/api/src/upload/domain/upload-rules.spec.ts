@@ -1,5 +1,5 @@
 import {
-  AVATAR_FILES,
+  IMAGE_FILES,
   checkUpload,
   DOCUMENT_FILES,
   hasEvidence,
@@ -38,12 +38,12 @@ describe('checkUpload', () => {
   });
 
   it('takes only images as an avatar (US-1.5 AC2)', () => {
-    expect(checkUpload('image/webp', { mime: 'image/webp' }, AVATAR_FILES)).toEqual({
+    expect(checkUpload('image/webp', { mime: 'image/webp' }, IMAGE_FILES)).toEqual({
       ok: true,
       mime: 'image/webp',
       ext: 'webp',
     });
-    expect(checkUpload('application/pdf', { mime: 'application/pdf' }, AVATAR_FILES)).toEqual({
+    expect(checkUpload('application/pdf', { mime: 'application/pdf' }, IMAGE_FILES)).toEqual({
       ok: false,
       error: 'Only JPG, PNG or WebP files are accepted',
     });

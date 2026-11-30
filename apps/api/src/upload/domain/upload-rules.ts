@@ -30,14 +30,12 @@ export const DOCUMENT_FILES: Accept = {
   types: { [PDF]: 'pdf', [DOCX]: 'docx' },
   label: 'PDF or DOCX',
 };
-/** US-1.5 AC2: profile pictures, at most 2 MB (AvatarFileInterceptor). */
-export const AVATAR_FILES: Accept = {
+/** Pictures (avatar US-1.5, competition and event posters US-17/18, community logos), at most 2 MB (ImageFileInterceptor). */
+export const IMAGE_FILES: Accept = {
   types: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' },
   label: 'JPG, PNG or WebP',
 };
-export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
-/** US-17.1: a competition poster is an image of at most 2 MB, the same rule as a profile picture. */
-export const POSTER_FILES = AVATAR_FILES;
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 /** US-16.1: an aspiration's optional attachment, at most 5 MB (AspirationFileInterceptor). */
 export const MAX_ASPIRATION_BYTES = 5 * 1024 * 1024;
 /** US-13.2 AC1: a receipt is a photo or a scan. */

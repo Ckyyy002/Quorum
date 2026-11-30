@@ -28,7 +28,7 @@ import {
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
 import { PaginationQueryDto } from '../common/pagination';
 import { CheckPolicy } from '../policy/check-policy.decorator';
-import { AvatarFileInterceptor } from '../upload/file-interceptor';
+import { ImageFileInterceptor } from '../upload/file-interceptor';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { UsersService } from './users.service';
@@ -58,7 +58,7 @@ export class MeController {
 
   /** US-1.5 AC2: multipart `file`, JPG/PNG/WebP up to 2 MB; replaces the old picture. */
   @Put('me/avatar')
-  @UseInterceptors(AvatarFileInterceptor)
+  @UseInterceptors(ImageFileInterceptor)
   @ApiConsumes('multipart/form-data')
   @ApiBadRequestResponse({ description: 'No file, or not a JPG/PNG/WebP image.' })
   @ApiPayloadTooLargeResponse({ description: 'Larger than 2 MB.' })
