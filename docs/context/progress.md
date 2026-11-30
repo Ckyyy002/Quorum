@@ -28,9 +28,17 @@
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-14 Mahasiswa TC | 14.1 + 14.2 done (PR #76; #17 open for 14.3) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
+| US-16 SW aspirations | Built (`feat/QRM-16-01-aspirations`, PR open) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
+- US-16 (`feat/QRM-16-01-aspirations`): `AspirationModule`; migration `aspiration` (Aspiration, AspirationResponse,
+  enums AspirationCategory/Status, AttachmentKind ASPIRATION, FileAttachment.uploadedById nullable; trgm DROP INDEX
+  lines removed by hand); `aspiration/domain/aspiration.ts` (`canMove`, `dailyLimitReached`/`countOne`,
+  `trackingCode`); `AspirationLimitStore` (in memory, `shortcut:` comment); rules `aspiration:use|manage`, Actor gains
+  `verifiedStudent` and `membership.departmentCode`; `AspirationFileInterceptor` (5 MB); event `aspiration.responded` →
+  template `aspirationResponded`. Web: `features/aspiration` (`/aspirasi` list + stats + Aspirasiku + Lacak kode,
+  `/aspirasi/:id` with the SW panel, menu "Layanan → Aspirasi", `MyAspirationsCard` on the Mahasiswa TC home).
 - Sort cleanup (`fix/sort-param-lists`): `GET /users` honours `?sort=name|createdAt`; tracker and my meetings refuse
   `?sort=` (DTOs omit it). First e2e for `GET /users`.
 - US-14.1/14.2 (PR #76): migration `student_verification` (StudentVerification, enum
@@ -168,14 +176,16 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e): statements 99.2%, branches 89.2% (reported, not enforced), functions 99.75%, lines 99.69%.
+- api (Jest, unit + e2e, 638 tests): statements 99.22%, branches 89.02% (reported, not enforced), functions 99.77%, lines 99.71%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
 ## Next steps
-1. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
+1. Click US-16 through in a browser (student named + anonymous, SW respond/hide), then merge and continue with
+   US-17 RT competitions (#20).
+2. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
-2. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
+3. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
 
 ## Assumptions (confirm with the user if they matter)
 - Documents of a kesekjenan no Sekjen Adm/Keu covers (Biro Personalia) can be reviewed by either holder.
@@ -251,6 +261,13 @@
 - US-14 (chosen, tell the user if wrong): one row per request (history kept); a request needs no jabatan in the active
   period; the batch year runs from 2000 to this year; approval copies the NRP to the account; reject and revoke need a
   reason of ≥ 10 characters; US-14.3 home is built as the department services arrive.
+
+- US-16 (decided by the user): the 3-per-day limit counts anonymous aspirations through an in-memory counter (no
+  author in the DB); FORWARDED is optional; every SW functionary responds and hides; a hidden aspiration is a 404 for
+  everyone outside SW, its author included.
+- US-16 (chosen, tell the user if wrong): SW is the department with code `SW` in the active period; the Admin may read
+  but not respond; hiding sends no email; an anonymous author cannot download their own attachment (no author to
+  check); title ≥ 5, body ≥ 20, response/reason ≥ 10 characters; responses show no responder name outside SW.
 
 ## Open questions / blockers
 - (none)
