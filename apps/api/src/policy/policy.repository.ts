@@ -7,15 +7,22 @@ import { roleGroupOf } from './domain/role-group';
 export class PolicyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findUser(userId: string): Promise<{ isAdmin: boolean } | null> {
-    return this.prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } });
+  async findUser(userId: string): Promise<{ isAdmin: boolean; verifiedStudent: boolean } | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        isAdmin: true,
+        verifications: { where: { status: 'APPROVED' }, select: { id: true }, take: 1 },
+      },
+    });
+    return user && { isAdmin: user.isAdmin, verifiedStudent: user.verifications.length > 0 };
   }
 
   /** The user's active membership in the active period, flattened to what the rules compare. */
   async findActorMembership(userId: string): Promise<ActorMembership | null> {
     const m = await this.prisma.membership.findFirst({
       where: { userId, endedAt: null, period: { isActive: true } },
-      include: { department: { select: { kesekjenanId: true } } },
+      include: { department: { select: { kesekjenanId: true, code: true } } },
     });
     if (!m) return null;
 
@@ -26,6 +33,7 @@ export class PolicyRepository {
       // A Sekjen Bidang points at the kesekjenan directly; everyone else gets it through the department.
       kesekjenanId: m.kesekjenanId ?? m.department?.kesekjenanId ?? null,
       departmentId: m.departmentId,
+      departmentCode: m.department?.code ?? null,
       biroId: m.biroId,
       coversKesekjenanId: m.coversKesekjenanId,
     };

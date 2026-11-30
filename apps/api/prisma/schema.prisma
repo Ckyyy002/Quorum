@@ -133,6 +133,24 @@ enum AttachmentKind {
   MINUTES
   /// Profile picture (US-1.5).
   AVATAR
+  /// Optional attachment of a student aspiration (US-16.1).
+  ASPIRATION
+}
+
+enum AspirationCategory {
+  AKADEMIK
+  PERKULIAHAN
+  FASILITAS
+  ADMINISTRASI
+  LAINNYA
+}
+
+enum AspirationStatus {
+  RECEIVED
+  IN_PROGRESS
+  FORWARDED
+  RESOLVED
+  REJECTED
 }
 
 enum MeetingType {
@@ -198,6 +216,8 @@ model User {
   spjVerified          SpjItem[]             @relation("SpjVerifiedBy")
   verifications        StudentVerification[] @relation("VerificationApplicant")
   verificationsDecided StudentVerification[] @relation("VerificationDecidedBy")
+  aspirations          Aspiration[]          @relation("AspirationAuthor")
+  aspirationResponses  AspirationResponse[]
 }
 
 /// Only the hash is stored. All tokens issued from one login share a familyId, so reuse of a
@@ -567,16 +587,18 @@ model FileAttachment {
   originalName String
   version      Int?
   kind         AttachmentKind
-  uploadedById String
+  /// Null only for the attachment of an anonymous aspiration, which must not point at its author (US-16.1).
+  uploadedById String?
   createdAt    DateTime       @default(now())
 
   document      Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  uploadedBy    User           @relation(fields: [uploadedById], references: [id])
+  uploadedBy    User?          @relation(fields: [uploadedById], references: [id])
   task          Task?
   checklistItem ChecklistItem?
   minutes       Minutes?
   avatarOf      User?          @relation("UserAvatar")
   spjItem       SpjItem?
+  aspiration    Aspiration?
 
   @@index([documentId])
 }
@@ -713,4 +735,44 @@ model StudentVerification {
 
   @@index([status, batchYear])
   @@index([userId])
+}
+
+/// US-16: a student aspiration handled by Departemen SW. An anonymous one has no authorId at all, not even
+/// for SW; its author follows it with the trackingCode.
+model Aspiration {
+  id           String             @id @default(uuid(7))
+  authorId     String?
+  trackingCode String             @unique
+  category     AspirationCategory
+  title        String
+  body         String
+  status       AspirationStatus   @default(RECEIVED)
+  fileId       String?            @unique
+  /// US-16.2: hidden by SW as inappropriate; then it is a 404 for everyone outside SW.
+  hiddenAt     DateTime?
+  hiddenReason String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  author    User?                @relation("AspirationAuthor", fields: [authorId], references: [id])
+  file      FileAttachment?      @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  responses AspirationResponse[]
+
+  @@index([authorId])
+  @@index([category, status])
+}
+
+/// US-16.2: every status change carries SW's written response; the list is the public history.
+model AspirationResponse {
+  id           String           @id @default(uuid(7))
+  aspirationId String
+  status       AspirationStatus
+  body         String
+  responderId  String
+  createdAt    DateTime         @default(now())
+
+  aspiration Aspiration @relation(fields: [aspirationId], references: [id], onDelete: Cascade)
+  responder  User       @relation(fields: [responderId], references: [id])
+
+  @@index([aspirationId])
 }
