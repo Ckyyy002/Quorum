@@ -135,6 +135,23 @@ enum AttachmentKind {
   AVATAR
   /// Optional attachment of a student aspiration (US-16.1).
   ASPIRATION
+  /// Competition poster (US-17.1).
+  POSTER
+}
+
+enum CompetitionCategory {
+  CP
+  CTF
+  UIUX
+  DATA
+  BUSINESS_PLAN
+  KARYA_TULIS
+  LAINNYA
+}
+
+enum CompetitionLevel {
+  NASIONAL
+  INTERNASIONAL
 }
 
 enum AspirationCategory {
@@ -218,6 +235,8 @@ model User {
   verificationsDecided StudentVerification[] @relation("VerificationDecidedBy")
   aspirations          Aspiration[]          @relation("AspirationAuthor")
   aspirationResponses  AspirationResponse[]
+  competitionsCreated  Competition[]         @relation("CompetitionCreatedBy")
+  competitionsUpdated  Competition[]         @relation("CompetitionUpdatedBy")
 }
 
 /// Only the hash is stored. All tokens issued from one login share a familyId, so reuse of a
@@ -599,6 +618,7 @@ model FileAttachment {
   avatarOf      User?          @relation("UserAvatar")
   spjItem       SpjItem?
   aspiration    Aspiration?
+  posterOf      Competition?
 
   @@index([documentId])
 }
@@ -775,4 +795,32 @@ model AspirationResponse {
   responder  User       @relation(fields: [responderId], references: [id])
 
   @@index([aspirationId])
+}
+
+/// US-17: a competition Departemen RT posts for students. OPEN/CLOSED is derived from the deadline, never stored.
+model Competition {
+  id                   String              @id @default(uuid(7))
+  name                 String
+  organizer            String
+  category             CompetitionCategory
+  level                CompetitionLevel
+  /// Last day to register, stored as 00:00 WIB (G10); closed once that day has ended.
+  registrationDeadline DateTime
+  /// Registration fee in rupiah; 0 = free.
+  fee                  Int
+  link                 String
+  posterFileId         String?             @unique
+  /// US-17.2: archived = hidden from the main list, still found by a search.
+  archivedAt           DateTime?
+  createdById          String
+  updatedById          String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  poster    FileAttachment? @relation(fields: [posterFileId], references: [id], onDelete: SetNull)
+  createdBy User            @relation("CompetitionCreatedBy", fields: [createdById], references: [id])
+  updatedBy User            @relation("CompetitionUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([registrationDeadline])
+  @@index([category, level])
 }

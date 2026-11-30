@@ -12,6 +12,7 @@ import {
   LogOut,
   Megaphone,
   Network,
+  Trophy,
   UserCog,
   Users,
   type LucideIcon,
@@ -122,6 +123,7 @@ export function AppShell() {
         {(user.isMahasiswaTc || user.isAdmin) && (
           <NavGroup title="LAYANAN">
             <NavItem to="/aspirasi" icon={Megaphone} label="Aspirasi" />
+            <NavItem to="/lomba" icon={Trophy} label="Info lomba" />
           </NavGroup>
         )}
         {user.isAdmin && (

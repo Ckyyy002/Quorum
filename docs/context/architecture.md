@@ -119,6 +119,11 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/aspirations/:id/responses` — SW functionaries (`aspiration:manage`) — `{status, body ≥ 10}`; 409 for a move `canMove` refuses or a concurrent move; emits `aspiration.responded` (named authors only)
 - `POST /api/v1/aspirations/:id/hide` — `aspiration:manage` — `{reason ≥ 10}`; 409 when hidden already
 - `GET /api/v1/aspirations/:id/file` — SW, or the named author (403 for others, 404 when hidden)
+- `POST /api/v1/competitions` — RT functionaries (`competition:manage`) — US-17.1, multipart fields + optional `file` poster (image ≤ 2 MB, `PosterFileInterceptor`); 400 for a deadline that has passed
+- `PATCH /api/v1/competitions/:id` — RT — US-17.2, any fields; a new poster replaces and deletes the old one
+- `POST /api/v1/competitions/:id/archive` — RT — 409 archived already
+- `GET /api/v1/competitions?category&level&status=OPEN|CLOSED&deadlineFrom&deadlineTo&q&page&sort=registrationDeadline|createdAt` — Mahasiswa TC + Admin (`competition:view`) — US-17.3, nearest deadline first; archived ones only when `q` is given; every row carries the derived `status` (`competitionStatus`; the filter uses `statusRange`)
+- `GET /api/v1/competitions/:id`, `GET /api/v1/competitions/:id/poster` — `competition:view` — 404 unknown or no poster
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
@@ -190,7 +195,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
 - The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
   department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
-  (`aspiration:manage` = department code `SW`). Services that change what they return by role call
+  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
   `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the
