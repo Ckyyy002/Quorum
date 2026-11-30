@@ -7,6 +7,9 @@ import { AspirationsPage } from '@/features/aspiration/aspirations-page';
 import { CommunitiesPage } from '@/features/community/communities-page';
 import { CommunityEventPage, CommunityPage } from '@/features/community/community-page';
 import { CompetitionPage } from '@/features/competition/competition-page';
+import { MerchPage } from '@/features/merch/merch-page';
+import { MerchReportPage } from '@/features/merch/merch-report-page';
+import { ProductPage } from '@/features/merch/product-page';
 import { CompetitionsPage } from '@/features/competition/competitions-page';
 import { HomePage } from '@/features/dashboard/home-page';
 import { AuthProvider } from '@/features/auth/auth-provider';
@@ -76,6 +79,9 @@ const router = createBrowserRouter([
           { path: '/komunitas', element: <CommunitiesPage /> },
           { path: '/komunitas/:id', element: <CommunityPage /> },
           { path: '/komunitas/acara/:id', element: <CommunityEventPage /> },
+          { path: '/merch', element: <MerchPage /> },
+          { path: '/merch/laporan', element: <MerchReportPage /> },
+          { path: '/merch/:id', element: <ProductPage /> },
           { path: '/rapat', element: <MeetingListPage /> },
           { path: '/rapat/baru', element: <MeetingCreatePage /> },
           { path: '/rapat/:id', element: <MeetingPage /> },
