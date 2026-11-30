@@ -28,7 +28,7 @@ one position per user per period, attached to the right unit level.
 | Task | title, description, deadline, status, completedAt?, source: PROKER, MEETING, evidenceUrl?, evidenceFileId? | Proker? (required when source = PROKER), Meeting?; assignee Membership |
 | Document | type: PROPOSAL, LPJ; title, status, version, totalBudget, fundingSource, adminApprovedById?, financeApprovedById?, authorId, deletedAt | belongs to Proker; has many FileAttachment, ApprovalLog, StepDeadline |
 | StepDeadline | step: KAPRODI_DISCUSSION, SUBMIT, PENGESAHAN, TO_KAPRODI, SPJ; dueDate, doneAt?, late | belongs to Document |
-| FileAttachment | path (random name in UPLOAD_DIR), mimeType (from magic bytes), size, originalName (display only), version?, kind: DRAFT, SIGNED, SPJ_RECEIPT, EVIDENCE, MINUTES, AVATAR, ASPIRATION, POSTER; uploadedById? (null only for an anonymous aspiration) | Document? (document versions); or the evidence of one Task / ChecklistItem; or one User's avatar |
+| FileAttachment | path (random name in UPLOAD_DIR), mimeType (from magic bytes), size, originalName (display only), version?, kind: DRAFT, SIGNED, SPJ_RECEIPT, EVIDENCE, MINUTES, AVATAR, ASPIRATION, POSTER, LOGO; uploadedById? (null only for an anonymous aspiration) | Document? (document versions); or the evidence of one Task / ChecklistItem; or one User's avatar |
 | ApprovalLog | fromStatus, toStatus, action, note, actorId, actorPosition, createdAt | belongs to Document |
 | Meeting | type, title, agenda (JSON: topics, expected outputs, materials), startsAt, durationMin, location, status, urgent, urgentReason?, attendanceOpen, qrSecret | organizer Membership; scope unit ids; Proker? |
 | Minutes | summary, decisions (JSON `[{ text }]`), carriedOver (JSON `[{ topic }]`), fileId? (FileAttachment, kind MINUTES), publishedAt, late | one per Meeting; next actions are Task rows (source MEETING) |
@@ -46,7 +46,8 @@ one position per user per period, attached to the right unit level.
 | Aspiration (built, US-16) | authorId? (null = anonymous: no author anywhere, its file has uploadedById null too), trackingCode (unique, `ASP-XXXX-XXXX`), category (AspirationCategory), title, body, status (AspirationStatus), fileId? (unique, FileAttachment kind ASPIRATION), hiddenAt?, hiddenReason? |
 | AspirationResponse (built, US-16) | aspirationId, status (the status it moved to), body, responderId; one row per status change, written in the same transaction as the move |
 | Competition (built, US-17) | name, organizer, category (CompetitionCategory), level (CompetitionLevel), registrationDeadline (00:00 WIB of the last day), fee (integer rupiah, 0 = free), link, posterFileId? (unique, FileAttachment kind POSTER), archivedAt?, createdById, updatedById; OPEN/CLOSED is derived from the deadline, never stored |
-| Community, CommunityEvent | STI communities and their events |
+| Community (built, US-18) | name (unique), kind (CommunityKind), description, contactPerson (free text), logoFileId? (unique, FileAttachment kind LOGO), archivedAt?, createdById, updatedById |
+| CommunityEvent (built, US-18) | communityId, title, description, startsAt, endsAt (> startsAt), place, signupLink?, posterFileId? (unique, kind POSTER), createdById, updatedById; upcoming/past derived from endsAt, never stored |
 | Product, ProductVariant, StockMovement, Sale, ProfitDeposit | EDD merch; stock derived from movements |
 | InternalEvent, EventRegistration | IA events and registrations |
 | Partner, Alumnus, Collaboration, RelationRequest | EA relations (contact fields restricted) |
@@ -69,6 +70,7 @@ one position per user per period, attached to the right unit level.
 - `VerificationStatus`: PENDING, APPROVED, REJECTED, REVOKED (PENDING → APPROVED/REJECTED, APPROVED → REVOKED).
 - `AspirationCategory`: AKADEMIK, PERKULIAHAN, FASILITAS, ADMINISTRASI, LAINNYA. `AspirationStatus`: RECEIVED → IN_PROGRESS → (FORWARDED →) RESOLVED; REJECTED from RECEIVED or IN_PROGRESS; RESOLVED/REJECTED final (`canMove`).
 - `CompetitionCategory`: CP, CTF, UIUX, DATA, BUSINESS_PLAN, KARYA_TULIS, LAINNYA. `CompetitionLevel`: NASIONAL, INTERNASIONAL.
+- `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
 
 ## Invariants
 Enforced by the database: partial unique indexes in raw migration SQL — `init` (one active period, one
@@ -119,3 +121,4 @@ StudentVerification(`status`, `batchYear`) for the Admin list; partial unique `S
 and `_live_nrp_key` (migration `student_verification`). Aspiration(`authorId`), (`category`, `status`);
 its `?q=` is plain ILIKE without a trigram index (`shortcut:` comment in the repository).
 Competition(`registrationDeadline`) for the default order, (`category`, `level`) for the filters.
+Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and day filter, (`endsAt`) for upcoming/past.
