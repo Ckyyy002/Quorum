@@ -1,6 +1,6 @@
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
-import { MAX_AVATAR_BYTES, MAX_UPLOAD_BYTES } from './domain/upload-rules';
+import { MAX_ASPIRATION_BYTES, MAX_AVATAR_BYTES, MAX_UPLOAD_BYTES } from './domain/upload-rules';
 
 /**
  * One optional `file` field, kept in memory so its magic bytes can be checked before anything touches
@@ -15,4 +15,10 @@ export const SingleFileInterceptor = FileInterceptor('file', {
 export const AvatarFileInterceptor = FileInterceptor('file', {
   storage: memoryStorage(),
   limits: { fileSize: MAX_AVATAR_BYTES, files: 1 },
+});
+
+/** US-16.1: same, with the 5 MB aspiration limit. */
+export const AspirationFileInterceptor = FileInterceptor('file', {
+  storage: memoryStorage(),
+  limits: { fileSize: MAX_ASPIRATION_BYTES, files: 1 },
 });
