@@ -1,3 +1,5 @@
+import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
+import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
 
 /** Who is asking: global admin flag plus the active membership in the active period, if any. */
@@ -5,6 +7,8 @@ export interface Actor {
   userId: string;
   isAdmin: boolean;
   membership: ActorMembership | null;
+  /** US-14.2: the Admin approved this user as Mahasiswa TC (functionaries count without it). */
+  verifiedStudent?: boolean;
 }
 
 export interface ActorMembership {
@@ -14,6 +18,8 @@ export interface ActorMembership {
   /** The kesekjenan this member belongs to or oversees (Sekjen Bidang); null for Ketua and Sekjen Adm/Keu. */
   kesekjenanId: string | null;
   departmentId: string | null;
+  /** The department's code (e.g. SW), for the department services of EP-15 … EP-24. */
+  departmentCode?: string | null;
   biroId: string | null;
   coversKesekjenanId: string | null;
 }
@@ -244,6 +250,13 @@ const RULES = {
   /** US-8.4: the document tracker is for the people who chase deadlines; rows are limited by `documentVisibility`. */
   /** US-14.2: verifying Mahasiswa TC is the Admin's job (department-stories.md → New role). */
   'verification:manage': (actor: Actor) => actor.isAdmin,
+
+  /** US-16.1, 16.3, 16.4: Mahasiswa TC (and the Admin) send, browse and track aspirations. */
+  'aspiration:use': (actor: Actor) =>
+    actor.isAdmin || isMahasiswaTc(actor.membership !== null, !!actor.verifiedStudent),
+
+  /** US-16.2 (decided by the user): every functionary of Departemen SW responds to and hides aspirations. */
+  'aspiration:manage': (actor: Actor) => actor.membership?.departmentCode === SW_DEPARTMENT_CODE,
 
   /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
   'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,

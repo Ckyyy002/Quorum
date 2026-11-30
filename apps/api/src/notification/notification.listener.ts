@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
+import { AspirationResponded } from '../aspiration/aspiration.events';
 import { PasswordResetRequested } from '../auth/auth.events';
 import { DocumentStatusChanged } from '../document/document.events';
 import {
@@ -38,6 +39,13 @@ const DOCUMENT_HEADLINE: Record<string, string> = {
   APPROVED: 'disahkan Ketua; lanjutkan ke Kaprodi',
 };
 
+const ASPIRATION_STATUS: Record<string, string> = {
+  IN_PROGRESS: 'sedang diproses',
+  FORWARDED: 'diteruskan ke pihak jurusan',
+  RESOLVED: 'selesai ditindaklanjuti',
+  REJECTED: 'tidak dapat ditindaklanjuti',
+};
+
 const VERIFICATION_HEADLINE: Record<string, string> = {
   APPROVED: 'disetujui',
   REJECTED: 'ditolak',
@@ -71,6 +79,19 @@ export class NotificationListener {
         'verificationDecided',
         { headline: VERIFICATION_HEADLINE[e.status], reason: e.reason },
         '/',
+      ),
+    );
+  }
+
+  /** US-16.2: the author of a named aspiration; anonymous ones have nobody to email. */
+  @OnEvent(AspirationResponded.event)
+  onAspirationResponded(e: AspirationResponded) {
+    return this.safely(AspirationResponded.event, () =>
+      this.notify(
+        [e.author],
+        'aspirationResponded',
+        { title: e.title, headline: ASPIRATION_STATUS[e.status], response: e.response },
+        `/aspirasi/${e.aspirationId}`,
       ),
     );
   }
