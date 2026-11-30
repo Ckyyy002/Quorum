@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { MyAspirationsCard } from '@/features/aspiration/my-aspirations-card';
 import { useAuth } from '@/features/auth/auth-context';
+import { UpcomingCompetitionsCard } from '@/features/competition/upcoming-competitions-card';
 import { TYPE_LABEL as DOCUMENT_TYPE_LABEL } from '@/features/document/document-api';
 import { DocumentStatusBadge } from '@/features/document/document-section';
 import { MEETING_TYPE_LABEL } from '@/features/meeting/meeting-api';
@@ -58,7 +59,12 @@ export function HomePage() {
       </div>
       {m && <Inbox />}
       {!m && !user.isAdmin && <VerificationCard verified={user.isMahasiswaTc} />}
-      {!m && user.isMahasiswaTc && <MyAspirationsCard />}
+      {!m && user.isMahasiswaTc && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <UpcomingCompetitionsCard />
+          <MyAspirationsCard />
+        </div>
+      )}
       {group === 'DEPT_LEAD' && m?.department && <DepartmentSection id={m.department.id} />}
       {(user.isAdmin || ORGANIZATION_GROUPS.includes(group)) && <OrganizationSection />}
       {(user.isAdmin || BUDGET_GROUPS.includes(group)) && <BudgetSection />}
