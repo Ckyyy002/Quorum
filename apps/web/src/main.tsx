@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { AspirationPage } from '@/features/aspiration/aspiration-page';
 import { AspirationsPage } from '@/features/aspiration/aspirations-page';
+import { CompetitionPage } from '@/features/competition/competition-page';
+import { CompetitionsPage } from '@/features/competition/competitions-page';
 import { HomePage } from '@/features/dashboard/home-page';
 import { AuthProvider } from '@/features/auth/auth-provider';
 import { LoginPage } from '@/features/auth/login-page';
@@ -67,6 +69,8 @@ const router = createBrowserRouter([
           { path: '/profil', element: <ProfilePage /> },
           { path: '/aspirasi', element: <AspirationsPage /> },
           { path: '/aspirasi/:id', element: <AspirationPage /> },
+          { path: '/lomba', element: <CompetitionsPage /> },
+          { path: '/lomba/:id', element: <CompetitionPage /> },
           { path: '/rapat', element: <MeetingListPage /> },
           { path: '/rapat/baru', element: <MeetingCreatePage /> },
           { path: '/rapat/:id', element: <MeetingPage /> },
