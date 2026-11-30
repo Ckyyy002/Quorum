@@ -345,6 +345,63 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
+"Product" {
+  String id PK
+  String name UK
+  String description
+  Int price
+  Int costPrice
+  DateTime archivedAt "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"ProductVariant" {
+  String id PK
+  String productId FK
+  String name
+  Int stock
+}
+"ProductPhoto" {
+  String id PK
+  String productId FK
+  String fileId FK,UK
+  DateTime createdAt
+}
+"StockMovement" {
+  String id PK
+  String variantId FK
+  Int delta
+  StockReason reason
+  String note "nullable"
+  String saleId FK "nullable"
+  String createdById FK
+  DateTime createdAt
+}
+"Sale" {
+  String id PK
+  String variantId FK
+  Int quantity
+  Int unitPrice
+  Int unitCost
+  PaymentMethod method
+  String buyerName "nullable"
+  DateTime soldAt
+  DateTime cancelledAt "nullable"
+  String cancelledById FK "nullable"
+  String createdById FK
+  DateTime createdAt
+}
+"ProfitDeposit" {
+  String id PK
+  DateTime depositedOn
+  Int amount
+  String note "nullable"
+  String proofFileId FK,UK
+  String createdById FK
+  DateTime createdAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -421,6 +478,19 @@ erDiagram
 "CommunityEvent" |o--o| "FileAttachment" : poster
 "CommunityEvent" }o--|| "User" : createdBy
 "CommunityEvent" }o--|| "User" : updatedBy
+"Product" }o--|| "User" : createdBy
+"Product" }o--|| "User" : updatedBy
+"ProductVariant" }o--|| "Product" : product
+"ProductPhoto" }o--|| "Product" : product
+"ProductPhoto" |o--|| "FileAttachment" : file
+"StockMovement" }o--|| "ProductVariant" : variant
+"StockMovement" }o--o| "Sale" : sale
+"StockMovement" }o--|| "User" : createdBy
+"Sale" }o--|| "ProductVariant" : variant
+"Sale" }o--|| "User" : createdBy
+"Sale" }o--o| "User" : cancelledBy
+"ProfitDeposit" |o--|| "FileAttachment" : proof
+"ProfitDeposit" }o--|| "User" : createdBy
 ```
 
 ### `User`
@@ -903,3 +973,90 @@ Properties as follows:
 - `updatedById`:
 - `createdAt`:
 - `updatedAt`:
+
+### `Product`
+
+US-19.1: a merch product of Departemen EDD. Money is integer rupiah; costPrice is shown only to EDD and Sekjen Keu.
+
+Properties as follows:
+
+- `id`:
+- `name`:
+- `description`:
+- `price`:
+- `costPrice`:
+- `archivedAt`:
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `ProductVariant`
+
+US-19.1: a size or colour. `stock` is the running balance of its StockMovement rows; both change in one transaction.
+
+Properties as follows:
+
+- `id`:
+- `productId`:
+- `name`:
+- `stock`:
+
+### `ProductPhoto`
+
+US-19.1: at most 3 photos per product (checked in the service).
+
+Properties as follows:
+
+- `id`:
+- `productId`:
+- `fileId`:
+- `createdAt`:
+
+### `StockMovement`
+
+US-19.2: append-only log of every stock change; never updated or deleted.
+
+Properties as follows:
+
+- `id`:
+- `variantId`:
+- `delta`: Positive adds stock, negative removes it.
+- `reason`:
+- `note`:
+- `saleId`:
+- `createdById`:
+- `createdAt`:
+
+### `Sale`
+
+US-19.2: one sale of one variant. Price and cost are copied at sale time so later price changes keep the report true.
+
+Properties as follows:
+
+- `id`:
+- `variantId`:
+- `quantity`:
+- `unitPrice`:
+- `unitCost`:
+- `method`:
+- `buyerName`:
+- `soldAt`:
+- `cancelledAt`:
+- `cancelledById`:
+- `createdById`:
+- `createdAt`:
+
+### `ProfitDeposit`
+
+US-19.4: profit EDD hands to the HMTC treasury, with proof.
+
+Properties as follows:
+
+- `id`:
+- `depositedOn`: The WIB day of the deposit (00:00 WIB).
+- `amount`:
+- `note`:
+- `proofFileId`:
+- `createdById`:
+- `createdAt`:

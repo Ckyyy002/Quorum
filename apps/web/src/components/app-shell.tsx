@@ -12,6 +12,7 @@ import {
   LogOut,
   Megaphone,
   Network,
+  Shirt,
   Trophy,
   UserCog,
   UsersRound,
@@ -126,6 +127,7 @@ export function AppShell() {
             <NavItem to="/aspirasi" icon={Megaphone} label="Aspirasi" />
             <NavItem to="/lomba" icon={Trophy} label="Info lomba" />
             <NavItem to="/komunitas" icon={UsersRound} label="Komunitas" />
+            <NavItem to="/merch" icon={Shirt} label="Merch" />
           </NavGroup>
         )}
         {user.isAdmin && (

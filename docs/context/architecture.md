@@ -130,6 +130,14 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/community-events`, `PATCH /api/v1/community-events/:id` — STI — US-18.2, multipart + optional poster; 400 end ≤ start or already ended (`scheduleProblem`, checked on the merged schedule when editing); 404 unknown / 409 archived community; `signupLink: ''` clears it
 - `GET /api/v1/community-events?communityId&kind&past&from&to&q&page` — `community:view` — US-18.3: upcoming (endsAt > now) soonest first, `past=true` is the archive, latest first; `from`/`to` are inclusive WIB days on the start; each row carries `phase`
 - `GET /api/v1/community-events/:id`, `GET …/:id/poster` — `community:view`
+- `POST /api/v1/products` — EDD functionaries (`merch:manage`) — US-19.1 `{name, description, price, costPrice, variants[{name, stock}]}`; opening stock logged as INITIAL; 409 duplicate name, 400 two variants named alike
+- `GET /api/v1/products?archived&q&page`, `GET /api/v1/products/:id` — Mahasiswa TC + Admin (`merch:view`) — variants carry `availability` (TERSEDIA / HAMPIR_HABIS < 5 / HABIS); `stock` and `costPrice` only for `merch:report` (EDD, Sekjen Keu)
+- `PATCH /api/v1/products/:id`, `POST …/:id/archive`, `POST …/:id/variants` (409 duplicate / archived), `POST …/:id/photos` (image ≤ 2 MB, 409 past 3), `DELETE …/:id/photos/:photoId`, `GET …/:id/movements` — EDD; `GET …/:id/photos/:photoId` — `merch:view`
+- `POST /api/v1/variants/:id/restock` — EDD — `{quantity, note}`; 409 archived product
+- `POST /api/v1/sales` — EDD — US-19.2 `{variantId, quantity, unitPrice?, method, buyerName?, soldAt?}`; price defaults to the product's, cost copied; 409 not enough stock (conditional decrement) or archived product
+- `GET /api/v1/sales?from&to&productId&page` — `merch:report`; `POST /api/v1/sales/:id/cancel` — EDD — restores stock once (409 again)
+- `GET /api/v1/merch/report?from&to` — `merch:report` — US-19.4 `{products[{revenue, cost, profit}], totals, deposited}` for WIB days, cancelled sales excluded (`salesReport`)
+- `POST /api/v1/profit-deposits` — Kadep/Sekdep EDD (`merch:deposit`) — multipart `{depositedOn, amount, note?}` + required `file` proof (≤ 10 MB); `GET /api/v1/profit-deposits`, `GET …/:id/proof` — `merch:report`
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
@@ -201,7 +209,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
 - The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
   department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
-  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
+  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`); helpers `usesServices` and `worksIn`). Services that change what they return by role call
   `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the

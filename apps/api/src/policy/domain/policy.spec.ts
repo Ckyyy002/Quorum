@@ -542,3 +542,26 @@ describe('communities (US-18)', () => {
     expect(can(member('STAFF', { departmentCode: 'RT' }), 'community:manage')).toBe(false);
   });
 });
+
+describe('merch (US-19)', () => {
+  const eddStaff = member('STAFF', { departmentCode: 'EDD' });
+  const eddLead = member('SEKRETARIS_DEPARTEMEN', { departmentCode: 'EDD' });
+
+  it('lets every Mahasiswa TC browse and only EDD manage', () => {
+    expect(can({ ...guest, verifiedStudent: true }, 'merch:view')).toBe(true);
+    expect(can(eddStaff, 'merch:manage')).toBe(true);
+    expect(can(member('STAFF', { departmentCode: 'SW' }), 'merch:manage')).toBe(false);
+  });
+
+  it('shows costs and the report to EDD and the Sekjen Keuangan only', () => {
+    expect(can(eddStaff, 'merch:report')).toBe(true);
+    expect(can(member('SEKJEN_KEUANGAN_1'), 'merch:report')).toBe(true);
+    expect(can(member('KETUA'), 'merch:report')).toBe(false);
+  });
+
+  it('lets only the Kadep/Sekdep of EDD record deposits', () => {
+    expect(can(eddLead, 'merch:deposit')).toBe(true);
+    expect(can(eddStaff, 'merch:deposit')).toBe(false);
+    expect(can(member('KEPALA_DEPARTEMEN', { departmentCode: 'RT' }), 'merch:deposit')).toBe(false);
+  });
+});

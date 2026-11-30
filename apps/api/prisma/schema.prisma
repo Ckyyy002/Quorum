@@ -139,6 +139,22 @@ enum AttachmentKind {
   POSTER
   /// Community logo (US-18.1).
   LOGO
+  /// Merch product photo (US-19.1).
+  PRODUCT_PHOTO
+  /// Proof of a profit deposit to the HMTC treasury (US-19.4).
+  DEPOSIT_PROOF
+}
+
+enum StockReason {
+  INITIAL
+  RESTOCK
+  SALE
+  SALE_CANCELLED
+}
+
+enum PaymentMethod {
+  TUNAI
+  TRANSFER
 }
 
 enum CommunityKind {
@@ -249,6 +265,12 @@ model User {
   communitiesUpdated     Community[]           @relation("CommunityUpdatedBy")
   communityEventsCreated CommunityEvent[]      @relation("CommunityEventCreatedBy")
   communityEventsUpdated CommunityEvent[]      @relation("CommunityEventUpdatedBy")
+  productsCreated        Product[]             @relation("ProductCreatedBy")
+  productsUpdated        Product[]             @relation("ProductUpdatedBy")
+  stockMovements         StockMovement[]
+  salesRecorded          Sale[]                @relation("SaleCreatedBy")
+  salesCancelled         Sale[]                @relation("SaleCancelledBy")
+  profitDeposits         ProfitDeposit[]
 }
 
 /// Only the hash is stored. All tokens issued from one login share a familyId, so reuse of a
@@ -633,6 +655,8 @@ model FileAttachment {
   posterOf      Competition?
   logoOf        Community?
   eventPosterOf CommunityEvent?
+  productPhoto  ProductPhoto?
+  depositProof  ProfitDeposit?
 
   @@index([documentId])
 }
@@ -888,4 +912,109 @@ model CommunityEvent {
   @@index([communityId])
   @@index([startsAt])
   @@index([endsAt])
+}
+
+/// US-19.1: a merch product of Departemen EDD. Money is integer rupiah; costPrice is shown only to EDD and Sekjen Keu.
+model Product {
+  id          String    @id @default(uuid(7))
+  name        String    @unique
+  description String
+  price       Int
+  costPrice   Int
+  archivedAt  DateTime?
+  createdById String
+  updatedById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  createdBy User             @relation("ProductCreatedBy", fields: [createdById], references: [id])
+  updatedBy User             @relation("ProductUpdatedBy", fields: [updatedById], references: [id])
+  variants  ProductVariant[]
+  photos    ProductPhoto[]
+}
+
+/// US-19.1: a size or colour. `stock` is the running balance of its StockMovement rows; both change in one transaction.
+model ProductVariant {
+  id        String @id @default(uuid(7))
+  productId String
+  name      String
+  stock     Int
+
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+  sales     Sale[]
+
+  @@unique([productId, name])
+}
+
+/// US-19.1: at most 3 photos per product (checked in the service).
+model ProductPhoto {
+  id        String   @id @default(uuid(7))
+  productId String
+  fileId    String   @unique
+  createdAt DateTime @default(now())
+
+  product Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  file    FileAttachment @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+/// US-19.2: append-only log of every stock change; never updated or deleted.
+model StockMovement {
+  id          String      @id @default(uuid(7))
+  variantId   String
+  /// Positive adds stock, negative removes it.
+  delta       Int
+  reason      StockReason
+  note        String?
+  saleId      String?
+  createdById String
+  createdAt   DateTime    @default(now())
+
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  sale      Sale?          @relation(fields: [saleId], references: [id])
+  createdBy User           @relation(fields: [createdById], references: [id])
+
+  @@index([variantId, createdAt])
+}
+
+/// US-19.2: one sale of one variant. Price and cost are copied at sale time so later price changes keep the report true.
+model Sale {
+  id            String        @id @default(uuid(7))
+  variantId     String
+  quantity      Int
+  unitPrice     Int
+  unitCost      Int
+  method        PaymentMethod
+  buyerName     String?
+  soldAt        DateTime      @default(now())
+  cancelledAt   DateTime?
+  cancelledById String?
+  createdById   String
+  createdAt     DateTime      @default(now())
+
+  variant     ProductVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  createdBy   User            @relation("SaleCreatedBy", fields: [createdById], references: [id])
+  cancelledBy User?           @relation("SaleCancelledBy", fields: [cancelledById], references: [id])
+  movements   StockMovement[]
+
+  @@index([soldAt])
+}
+
+/// US-19.4: profit EDD hands to the HMTC treasury, with proof.
+model ProfitDeposit {
+  id          String   @id @default(uuid(7))
+  /// The WIB day of the deposit (00:00 WIB).
+  depositedOn DateTime
+  amount      Int
+  note        String?
+  proofFileId String   @unique
+  createdById String
+  createdAt   DateTime @default(now())
+
+  proof     FileAttachment @relation(fields: [proofFileId], references: [id])
+  createdBy User           @relation(fields: [createdById], references: [id])
+
+  @@index([depositedOn])
 }
