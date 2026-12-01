@@ -204,6 +204,17 @@ describe('EA relations (e2e)', () => {
 
       expect(res.body).toMatchObject({ notes: 'Sponsor tetap' });
     });
+
+    it('refuses renaming a partner to a name another partner has (409)', async () => {
+      await newPartner('PT Telkom');
+      const other = await newPartner('PT Indosat');
+
+      await http()
+        .patch(`/api/v1/partners/${other.id}`)
+        .set(bearer(ea))
+        .send({ name: 'PT Telkom' })
+        .expect(409);
+    });
   });
 
   describe('alumni (US-21.2)', () => {
@@ -245,6 +256,16 @@ describe('EA relations (e2e)', () => {
 
       expect((res.body as Page<Alumnus>).meta.total).toBe(1);
       await get('/alumni', swStaff).expect(403);
+    });
+
+    it('finds an alumnus by company and opens it, 404 for an unknown one', async () => {
+      const created = (await post('/alumni', ea, alumnus).expect(201)).body as Alumnus;
+
+      const found = await get('/alumni?q=gojek', ketua).expect(200);
+
+      expect((found.body as Page<Alumnus>).data.map((a) => a.id)).toEqual([created.id]);
+      await get(`/alumni/${created.id}`, ea).expect(200);
+      await get('/alumni/0190a4f2-0000-7000-8000-000000000000', ea).expect(404);
     });
   });
 
@@ -298,6 +319,17 @@ describe('EA relations (e2e)', () => {
       const res = await get(`/collaborations/${c.id}`, ea).expect(200);
 
       expect((res.body as Collaboration).endingSoon).toBe(false);
+    });
+
+    it('edits a collaboration end date and refuses an unknown proker (404)', async () => {
+      const c = await newCollaboration({ endDate: day(90) });
+      const patch = (body: object) =>
+        http().patch(`/api/v1/collaborations/${c.id}`).set(bearer(ea)).send(body);
+
+      const res = await patch({ endDate: day(7), value: 2_500_000 }).expect(200);
+
+      expect(res.body).toMatchObject({ endingSoon: true, value: 2_500_000 });
+      await patch({ prokerId: '0190a4f2-0000-7000-8000-000000000000' }).expect(404);
     });
 
     it('stores a MoU PDF and serves it back to BPH', async () => {
