@@ -90,8 +90,9 @@ export class GdpfController {
     return this.gdpf.createAssessment(dto);
   }
 
+  /** Personalia, and Dept leads choosing which semester's reports to read. */
   @Get('assessments')
-  @CheckPolicy('gdpf:manage')
+  @CheckPolicy('gdpf:reports')
   assessments() {
     return this.gdpf.assessments();
   }

@@ -9,6 +9,7 @@ import {
   gdpfErrorMessage,
   RELATION_LABEL,
   useMyAssignments,
+  useMyOneOnOnes,
   useSaveRatings,
   useSubValues,
   type Indicator,
@@ -77,7 +78,34 @@ export function RatingPage() {
           </li>
         ))}
       </ul>
+      <MyOneOnOnes />
     </section>
+  );
+}
+
+/** US-24.5: my own 1-on-1 notes; only Biro Personalia and I can read them. */
+function MyOneOnOnes() {
+  const notes = useMyOneOnOnes();
+  if (!notes.data?.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="text-xl font-bold">Catatan 1-on-1-ku</h2>
+      {notes.data.map((o) => (
+        <p key={o.id} className="rounded-xl border border-border bg-card p-3 text-sm">
+          <span className="font-semibold">
+            {formatDay(o.heldOn)} · {o.assessment.name} · {o.pic.user.name}
+          </span>
+          <br />
+          {o.summary}
+          {o.followUp && (
+            <>
+              <br />
+              Tindak lanjut: {o.followUp}
+            </>
+          )}
+        </p>
+      ))}
+    </div>
   );
 }
 

@@ -130,6 +130,12 @@ const worksInCmiBiro = (actor: Actor, biroCode: string) =>
   actor.membership?.departmentCode === CMI_DEPARTMENT_CODE &&
   (actor.membership.biroCode === biroCode || actor.membership.roleGroup === 'DEPT_LEAD');
 
+/** US-24: Biro Personalia's Asisten Biro, and the Sekjen Bidang who leads that special biro. */
+const worksInPersonalia = (actor: Actor) =>
+  worksIn(actor, PERSONALIA_CODE) ||
+  (actor.membership?.roleGroup === 'SEKJEN_BIDANG' &&
+    (actor.membership.ledSpecialBiroCodes ?? []).includes(PERSONALIA_CODE));
+
 /** G9: nobody reviews or approves a document they authored. */
 const isAuthor = (actor: Actor, scope: Scope) => actor.userId === scope.authorId;
 
@@ -358,10 +364,11 @@ const RULES = {
     (!!actor.membership && actor.membership.departmentId === scope.departmentId),
 
   /** US-24.1–24.2: Biro Personalia (its Asisten Biro and its Sekjen Bidang) runs the GDPF assessment. */
-  'gdpf:manage': (actor: Actor) =>
-    worksIn(actor, PERSONALIA_CODE) ||
-    (actor.membership?.roleGroup === 'SEKJEN_BIDANG' &&
-      (actor.membership.ledSpecialBiroCodes ?? []).includes(PERSONALIA_CODE)),
+  'gdpf:manage': (actor: Actor) => worksInPersonalia(actor),
+
+  /** US-24.6: Personalia reads every semester report, a Kadep/Sekdep those of their department (service filters). */
+  'gdpf:reports': (actor: Actor) =>
+    worksInPersonalia(actor) || actor.membership?.roleGroup === 'DEPT_LEAD',
 
   /** US-24.3: every functionary of the active period reads the indicators and fills the ratings assigned to them. */
   'gdpf:rate': (actor: Actor) => !!actor.membership,

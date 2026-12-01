@@ -159,3 +159,56 @@ export class SaveRatingsDto {
   @ArrayMaxSize(100)
   ratings!: RatingItemDto[];
 }
+
+export class ObjectiveScoreItemDto {
+  @ApiProperty()
+  @IsUUID()
+  indicatorId!: string;
+
+  @ApiProperty({ minimum: 1, maximum: 5 })
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  score!: number;
+
+  @ApiPropertyOptional({ example: 'Kehadiran rapat 92%.' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+/** US-24.4: Personalia's scores for some or all active objective indicators; each one given is replaced. */
+export class SaveObjectiveScoresDto {
+  @ApiProperty({ type: [ObjectiveScoreItemDto] })
+  @ValidateNested({ each: true })
+  @Type(() => ObjectiveScoreItemDto)
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  scores!: ObjectiveScoreItemDto[];
+}
+
+/** US-24.5: a 1-on-1 held by the Personalia member who records it. */
+export class CreateOneOnOneDto {
+  @ApiProperty({ example: '2026-12-12', description: 'WIB day, not in the future' })
+  @Matches(DAY, { message: 'heldOn must be a day like 2026-12-12' })
+  @IsDateString({ strict: true }, { message: 'heldOn must be a day like 2026-12-12' })
+  heldOn!: string;
+
+  @ApiProperty({ example: 'Membahas beban kerja di biro dan target semester depan.' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(3000)
+  summary!: string;
+
+  @ApiPropertyOptional({ example: 'Ikut pelatihan public speaking bulan depan.' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(1000)
+  followUp?: string;
+}
+
+export class ListReportsQueryDto extends PickType(PaginationQueryDto, ['page', 'limit'] as const) {}

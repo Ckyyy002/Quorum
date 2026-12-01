@@ -30,6 +30,7 @@ import {
   type RaterRelation,
   type SubValue,
 } from './personalia-api';
+import { PersonPanel } from './person-panel';
 
 const ASPECTS = Object.keys(ASPECT_LABEL) as GdpfAspect[];
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
@@ -278,6 +279,7 @@ function AssignmentsPanel({ assessment }: { assessment: Assessment }) {
   const list = useAssignments(assessment.id, { q: q.trim() || undefined, page });
   const remove = useRemoveAssignment();
   const closed = assessment.status === 'CLOSED';
+  const [person, setPerson] = useState<Person | null>(null);
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
       <h3 className="font-bold">Penugasan penilai: {assessment.name}</h3>
@@ -290,6 +292,8 @@ function AssignmentsPanel({ assessment }: { assessment: Assessment }) {
           setPage(1);
         }}
       />
+      <MemberPicker label="Buka data orang" value={person} onChange={setPerson} />
+      {person && <PersonPanel assessmentId={assessment.id} membershipId={person.id} />}
       {!closed && <AddAssignment assessmentId={assessment.id} />}
       {(list.error ?? remove.error) && (
         <ErrorText>{gdpfErrorMessage(list.error ?? remove.error)}</ErrorText>
@@ -298,7 +302,14 @@ function AssignmentsPanel({ assessment }: { assessment: Assessment }) {
         {list.data?.data.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-2 border-b border-border py-1">
             <span className="flex-1">
-              {a.rater ? a.rater.user.name : 'Disembunyikan'} → {a.ratee.user.name}{' '}
+              {a.rater ? a.rater.user.name : 'Disembunyikan'} →{' '}
+              <button
+                type="button"
+                className="font-semibold text-primary hover:underline"
+                onClick={() => setPerson(a.ratee)}
+              >
+                {a.ratee.user.name}
+              </button>{' '}
               <span className="text-muted-foreground">
                 ({RELATION_LABEL[a.relation]}){a.rated && ' · sudah mengisi'}
               </span>
