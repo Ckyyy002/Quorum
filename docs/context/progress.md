@@ -28,6 +28,7 @@
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-14 Mahasiswa TC | 14.1 + 14.2 done (PR #76; #17 open for 14.3) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
+| US-15 SRD programs | Built (`feat/QRM-15-01-srd-programs`, PR open) | 15.1–15.4 API + web; clicked through as Kadep SRD: draft, session, publish, QR on screen, participant list with pass badge; registration and check-in through the API (token from the QR endpoint), confirmation email in Mailpit |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
@@ -37,6 +38,16 @@
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
+- US-15 (`feat/QRM-15-01-srd-programs`): `ProgramModule` (controllers `/programs`, `/program-sessions`,
+  `/program-registrations`); migration `srd_programs` (DevelopmentProgram, ProgramSession, ProgramRegistration,
+  SessionAttendance, enums ProgramStatus/ProgramRegistrationStatus, CHECKs on threshold and window; trgm DROP INDEX
+  lines removed); `program/domain/program.ts` (`windowProblem`, `sessionProblem`, `quotaProblem`, `batchProblem`,
+  `registerProblem`, `cancelProblem`, `deleteProblem`, `decideProblem`, `openAttendanceProblem`, `passStatus`); QR tokens
+  reuse `meeting/domain/attendance-rules`; register and delete lock the program row (`FOR UPDATE`); rules
+  `program:view|manage|publish`; events `program.registered`, `program.registration-decided` → templates
+  `programRegistered`, `programDecided`. Web: `features/program` (`/program`, `/program/:id` with SRD panel,
+  `/program/sesi/:id/hadir`, menu "Program SRD", `OpenProgramsCard` on the Mahasiswa TC home). QA account `qa5-srd`
+  (Kadep SRD) and program "Kelas Data Science Dasar" in the dev DB only.
 - US-21 (`feat/QRM-21-01-ea-relations`): `RelationsModule` (controllers `/partners`, `/alumni`, `/collaborations`,
   `/relation-requests`, `/prokers/:id/relation-requests`); migration `ea_relations` (Partner, Alumnus, Collaboration,
   RelationRequest, enums PartnerKind/CollaborationKind/CollaborationStatus/RelationRequestStatus, AttachmentKind MOU,
@@ -214,7 +225,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 777 tests): statements 99.32%, branches 88.19% (reported, not enforced), functions 99.83%, lines 99.78%.
+- api (Jest, unit + e2e, 813 tests): statements 99.31%, branches 87.98% (reported, not enforced), functions 99.84%, lines 99.80%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -222,7 +233,7 @@
 1. Click US-16 … 20 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
    EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD; IA event draft → publish →
    register → QR check-in → recap); US-21 still unclicked: alumni consent, MoU upload, EA status buttons in the web.
-2. Close US-14.3 (#17, Mahasiswa TC home) or continue with the next department service (US-22 SSD #25).
+2. Merge US-14.3 (PR #84), then the next department service: US-22 SSD donations (#25), US-23 CMI (#26), US-24 Personalia (#27).
 3. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 4. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -342,6 +353,14 @@
   creation; "ending soon" = running (not SELESAI/BATAL) with endDate within 30 days, overdue ones included; the MoU is a
   PDF only; only the Kadep/Sekdep of the proker's department files a request (active period), its department members
   read it on the proker page; the request deadline may be today but not earlier; the email links to the proker page.
+
+- US-15 (decided by the user): target batches are a hard limit (403), using the batch of the approved Mahasiswa TC
+  verification, so a functionary without one is refused when batches are set; a selective program emails the
+  decision too.
+- US-15 (chosen, tell the user if wrong): the pass rule counts all sessions of the program; PASSED as soon as the
+  threshold is reached, NOT_PASSED once every session has ended below it (derived on read); only ACCEPTED participants
+  check in; a CLOSED program stays readable and takes no edits, sessions or attendance; `selective` cannot change after
+  creation; a rejected registration frees its seat; there are no manual attendance marks.
 
 ## Open questions / blockers
 - (none)
