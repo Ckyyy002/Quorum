@@ -176,6 +176,10 @@ describe('SRD programs (e2e)', () => {
 
       await patch(`/programs/${p.id}`, srdStaff, { name: 'Baru' }).expect(409);
       await post(`/programs/${p.id}/close`, srdLead).expect(409);
+      await post(`/programs/${p.id}/publish`, srdLead).expect(409);
+      await patch(`/program-sessions/${p.sessions[0]?.id}`, srdStaff, { place: 'Aula' }).expect(
+        409,
+      );
       await post(`/programs/${p.id}/sessions`, srdStaff, {
         title: 'Sesi 2',
         startsAt: at(48),
