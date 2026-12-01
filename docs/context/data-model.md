@@ -70,7 +70,12 @@ one position per user per period, attached to the right unit level.
 | Publication (built, US-23.3–23.4) | designRequestId (must be DONE), platform (SocialPlatform), caption, scheduledAt, status (PublicationStatus), postLink?, postedAt?, reach?/likes?/comments? (CHECK ≥ 0), requesterId |
 | Documentation (built, US-23.5) | prokerId, designRequestId? (same proker), title, fileId? (kind DOCUMENTATION_PHOTO, JPG/PNG ≤ 10 MB) or videoLink? (CHECK not both; the service requires one), uploadedById |
 | PublishRequest, MediaAsset | CMI social-media schedule and documentation (US-23.3–23.5, next PR) |
-| GdpfIndicator, AssessmentPeriod, RaterAssignment, Rating, ObjectiveScore, OneOnOne, SemesterReport, Appreciation | Personalia GDPF |
+| GdpfSubValue (built, US-24.1) | aspect (GdpfAspect), name (unique), sortOrder; the 11 sub-values are data named by Personalia (seed: placeholders) |
+| GdpfIndicator (built, US-24.1) | subValueId, label, kind (IndicatorKind), weight 1–100 (CHECK, share inside the sub-value), active (retire instead of delete) |
+| Assessment (built, US-24.2) | periodId, name (unique), opensAt (00:00 WIB), closesAt (exclusive, CHECK > opensAt); status derived: UPCOMING / OPEN / CLOSED |
+| RaterAssignment (built, US-24.2) | assessmentId, raterMembershipId, rateeMembershipId (CHECK not equal, unique triple), relation (RaterRelation) |
+| Rating (built, US-24.3) | assignmentId, indicatorId (unique pair), score 1–5 (CHECK), comment? |
+| ObjectiveScore, OneOnOne, SemesterReport, Appreciation | Personalia GDPF, US-24.4–24.8 (next PRs) |
 | Attendance (generalised) | attendance against an attendable: meeting, program session or internal event |
 
 ## Enums
@@ -90,6 +95,7 @@ one position per user per period, attached to the right unit level.
 - `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
 - `EventAudience`: FUNGSIONARIS, FUNGSIONARIS_DAN_MAHASISWA. `InternalEventStatus`: DRAFT, PUBLISHED.
 - `DesignKind`: FEED, STORY, BANNER, VIDEO, LAINNYA. `DesignStatus`: SUBMITTED → ACCEPTED → IN_PROGRESS → AWAITING_APPROVAL → DONE, or → REVISION → IN_PROGRESS (≤ 2); REJECTED from SUBMITTED/ACCEPTED (`moveProblem`).
+- `GdpfAspect`: PENDIDIKAN, KESEJAHTERAAN, HARMONIS, SUPORTIF. `IndicatorKind`: SUBJECTIVE_360, OBJECTIVE. `RaterRelation` (the rater to the ratee): SUPERIOR, PEER, REPORT.
 - `SocialPlatform`: INSTAGRAM, LINKEDIN, X, WEBSITE. `PublicationStatus`: SCHEDULED → POSTED or CANCELLED (only from SCHEDULED; engagement only when POSTED).
 - `DriveStatus`: OPEN → CLOSED. `DonationStatus`: PENDING → VERIFIED / REJECTED (reason ≥ 10).
 - `ProgramStatus`: DRAFT → PUBLISHED → CLOSED. `ProgramRegistrationStatus`: PENDING → ACCEPTED / REJECTED (selective only).
@@ -156,6 +162,7 @@ InternalEvent(`status`, `endsAt`) for the upcoming/past lists; EventRegistration
 DesignRequest(`status`, `deadline`), (`prokerId`), (`requesterId`).
 Publication(`scheduledAt`), (`designRequestId`), partial unique (`designRequestId`, `platform`) WHERE status <> CANCELLED (one live post per platform).
 Documentation(`prokerId`, `createdAt`).
+GdpfIndicator(`subValueId`), Assessment(`closesAt`), RaterAssignment(`raterMembershipId`), (`rateeMembershipId`).
 DonationDrive(`status`, `endsOn`); Donation(`driveId`, `status`), (`donorId`); Disbursement(`driveId`).
 DevelopmentProgram(`status`, `registrationOpensAt`); ProgramSession(`programId`, `startsAt`); ProgramRegistration(`userId`); SessionAttendance(`registrationId`).
 Collaboration(`status`, `endDate`), (`partnerId`), (`alumnusId`), (`prokerId`); RelationRequest(`prokerId`), (`status`, `deadline`).

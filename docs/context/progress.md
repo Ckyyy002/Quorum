@@ -30,7 +30,8 @@
 | US-14 Mahasiswa TC | Done (PR #76, #84) | 14.1–14.3 API + web, clicked through. The home has every department card |
 | US-15 SRD programs | Done (PR #85) | 15.1–15.4 API + web; clicked through as Kadep SRD: draft, session, publish, QR on screen, participant list with pass badge; registration and check-in through the API (token from the QR endpoint), confirmation email in Mailpit |
 | US-22 SSD donations | Done (PR #86) | 22.1–22.5 API + web; clicked through: donation with proof as a student, verification by SSD staff (report, progress, balance), email in Mailpit; drive created through SQL (no Kadep SSD login in dev), disbursement form not clicked |
-| US-23 CMI | Done (PR #87 + `feat/QRM-23-03-publication-docs`, PR open) | 23.1–23.2 design requests clicked through as Kadep CMI; 23.3–23.5 publications, social media calendar, engagement, documentation API + web, not yet clicked through in a browser |
+| US-23 CMI | Done (PR #87, #88) | 23.1–23.2 design requests clicked through as Kadep CMI; 23.3–23.5 publications, social media calendar, engagement, documentation API + web, not yet clicked through in a browser |
+| US-24 Personalia GDPF | 24.1–24.3 built (`feat/QRM-24-01-gdpf-assessment`, PR open); 24.4–24.6 and 24.7–24.8 next PRs | Indicators, assessments with planned raters, 360 ratings API + web; not yet clicked through in a browser |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
@@ -40,7 +41,15 @@
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
-- US-23.3–23.5 (`feat/QRM-23-03-publication-docs`): migration `publication_documentation` (Publication, Documentation,
+- US-24.1–24.3 (`feat/QRM-24-01-gdpf-assessment`): `PersonaliaModule`; migration `gdpf_assessment` (GdpfSubValue,
+  GdpfIndicator, Assessment, RaterAssignment, Rating, enums GdpfAspect/IndicatorKind/RaterRelation, CHECKs on weight,
+  window, self-rating and score; trgm DROP INDEX lines removed); `personalia/domain/gdpf.ts` (`assessmentStatus`,
+  `indicatorsLocked`, `windowProblem`, `planRaters`, `ratingProblem`); `Actor.membership.ledSpecialBiroCodes`; rules
+  `gdpf:manage|rate`; `isRecordNotFound` in `common/prisma-errors.ts`; event `assessment.created` → template
+  `assessmentCreated`; seed `--with-structure` adds 11 placeholder sub-values. Web: `features/personalia`
+  (`/personalia` sub-values, indicators, assessments, rater assignments with a member picker; `/penilaian` 360 form;
+  menus "Penilaian GDPF" and "Personalia").
+- US-23.3–23.5 (PR #88): migration `publication_documentation` (Publication, Documentation,
   enums SocialPlatform/PublicationStatus, AttachmentKind DOCUMENTATION_PHOTO; hand-written partial unique index one live
   post per design + platform, CHECKs engagement ≥ 0 and photo-or-link; trgm DROP INDEX lines removed);
   `design/domain/publication.ts` (`publishProblem`, `scheduleProblem`, `waitingProblem`, `engagementProblem`,
@@ -259,7 +268,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 901 tests): statements 99.35%, branches 87.74% (reported, not enforced), functions 99.86%, lines 99.82%.
+- api (Jest, unit + e2e, 932 tests): statements 99.38%, branches 87.77% (reported, not enforced), functions 99.87%, lines 99.83%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -267,7 +276,8 @@
 1. Click US-16 … 20 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
    EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD; IA event draft → publish →
    register → QR check-in → recap); US-21 still unclicked: alumni consent, MoU upload, EA status buttons in the web.
-2. Click US-23.3–23.5 through (needs a Biro Sosial Media QA account and a DONE design); then US-24 Personalia (#27).
+2. US-24 PR 2 (24.4–24.6: objective scores from Quorum data, 1-on-1 notes, semester report), then PR 3 (24.7–24.8).
+3. Click US-23.3–23.5 and US-24.1–24.3 through (needs QA accounts for Biro Sosial Media and Biro Personalia).
 3. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 4. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -406,6 +416,17 @@
 - US-23 (decided by the user): CMI work goes by biro code — Biro `CREATIVE_DESIGN` designs, Biro `SOSIAL_MEDIA` posts
   (PR 2), plus the Kadep/Sekdep CMI for both; the deadline is at least H+3; any Creative Design member accepts and
   assigns the designer (a Creative Design member); US-23 ships in two PRs.
+- US-24 (decided by the user): the GDPF sub-values are data Biro Personalia names (11 placeholders seeded), under four
+  fixed aspects; every peer rates every peer (no sampling); US-24 ships in three PRs.
+- US-24.1–24.3 (chosen, tell the user if wrong): Personalia = department `PERSONALIA` (Asisten Biro) plus the Sekjen
+  Bidang leading it; indicators are retired (`active`), never deleted; while any assessment is OPEN every sub-value and
+  indicator change is 409; one assessment at a time (409 until the running one closes); the window is WIB days, from
+  today on, last day inclusive; raters are planned at creation from active memberships: direct superiors (Kabiro +
+  Wakabiro for biro staff, Kadep for staff without a biro and for biro leads, Sekjen Bidang for Kadep/Sekdep and Asisten
+  Biro, Ketua for every Sekjen), peers on the same level of the same unit (the three Sekjen groups are one BPH level),
+  and reports (the inverse of superior); emails go out at creation, even if it opens later; a rating covers every
+  active 360 indicator once and can be changed until it closes; Personalia removes only raters who have not answered;
+  a Personalia member does not see their own raters in the assignment list.
 - US-23.3–23.5 (decided by the user): the social media calendar is for CMI + BPH; a design may go to several
   platforms, one live post per platform; Biro Sosial Media reschedules a waiting post; documentation is uploaded by CMI
   and the proker's department.
