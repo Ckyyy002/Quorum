@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AspirationResponded } from '../aspiration/aspiration.events';
+import { DesignStatusChanged } from '../design/design.events';
 import { DonationDecided } from '../donation/donation.events';
 import { ProgramRegistered, ProgramRegistrationDecided } from '../program/program.events';
 import { RelationRequestUpdated } from '../relations/relations.events';
@@ -47,6 +48,15 @@ const ASPIRATION_STATUS: Record<string, string> = {
   FORWARDED: 'diteruskan ke pihak jurusan',
   RESOLVED: 'selesai ditindaklanjuti',
   REJECTED: 'tidak dapat ditindaklanjuti',
+};
+
+const DESIGN_HEADLINE: Record<string, string> = {
+  ACCEPTED: 'diterima Biro Creative Design',
+  IN_PROGRESS: 'sedang dikerjakan',
+  AWAITING_APPROVAL: 'siap ditinjau; setujui atau minta revisi',
+  REVISION: 'diminta revisi',
+  DONE: 'disetujui',
+  REJECTED: 'ditolak Biro Creative Design',
 };
 
 const PROGRAM_HEADLINE: Record<string, string> = {
@@ -107,6 +117,19 @@ export class NotificationListener {
         'aspirationResponded',
         { title: e.title, headline: ASPIRATION_STATUS[e.status], response: e.response },
         `/aspirasi/${e.aspirationId}`,
+      ),
+    );
+  }
+
+  /** US-23.2: the requester on every CMI step; the designer when the requester approves or asks for a revision. */
+  @OnEvent(DesignStatusChanged.event)
+  onDesignStatusChanged(e: DesignStatusChanged) {
+    return this.safely(DesignStatusChanged.event, () =>
+      this.notify(
+        [e.recipient],
+        'designStatusChanged',
+        { prokerName: e.prokerName, headline: DESIGN_HEADLINE[e.status], note: e.note },
+        `/desain/${e.requestId}`,
       ),
     );
   }
