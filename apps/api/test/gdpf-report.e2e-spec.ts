@@ -4,6 +4,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module';
 import { wibDay, wibYmd } from '../src/common/wib';
+import type { Recipient } from '../src/notification/domain/audience';
+import { MailService } from '../src/notification/mail.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { setupApp } from '../src/setup-app';
 import { resetDatabase } from './database';
@@ -46,6 +48,13 @@ describe('Personalia GDPF reports (e2e)', () => {
   let assessmentId: string;
   let subjectiveId: string;
   let objectiveId: string;
+  const sent: { to: string; subject: string }[] = [];
+  const fakeMail = {
+    send: (to: Recipient, mail: { subject: string }) => {
+      sent.push({ to: to.email, subject: mail.subject });
+      return Promise.resolve();
+    },
+  };
   const http = () => request(app.getHttpServer());
   const bearer = (who: Person) => ({ Authorization: `Bearer ${who.token}` });
   const get = (path: string, who: Person) => http().get(`/api/v1${path}`).set(bearer(who));
@@ -61,7 +70,10 @@ describe('Personalia GDPF reports (e2e)', () => {
     });
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(MailService)
+      .useValue(fakeMail)
+      .compile();
     app = moduleRef.createNestApplication();
     setupApp(app);
     await app.init();
@@ -70,6 +82,7 @@ describe('Personalia GDPF reports (e2e)', () => {
 
   beforeEach(async () => {
     await resetDatabase(prisma);
+    sent.length = 0;
     const org = await createStructure(prisma);
     const member = async (
       position: 'ASISTEN_BIRO' | 'KEPALA_DEPARTEMEN' | 'STAFF',
@@ -109,7 +122,12 @@ describe('Personalia GDPF reports (e2e)', () => {
       },
     });
     await prisma.rating.create({
-      data: { assignmentId: rater.id, indicatorId: subjectiveId, score: 4 },
+      data: {
+        assignmentId: rater.id,
+        indicatorId: subjectiveId,
+        score: 4,
+        comment: 'Sigap membantu.',
+      },
     });
 
     // Two meetings before the assessment opened (one attended) and one after it (ignored).
@@ -300,6 +318,74 @@ describe('Personalia GDPF reports (e2e)', () => {
       const res = await post(personPath(staff, '/report'), asisten).expect(200);
 
       expect(JSON.stringify(res.body)).not.toContain(kadepSrd.membershipId);
+    });
+  });
+
+  describe('my report (US-24.7)', () => {
+    it('shows my published report with anonymous comments and my 1-on-1, and emails me', async () => {
+      // Arrange
+      await oneOnOne(staff).expect(201);
+
+      // Act
+      await post(personPath(staff, '/report'), asisten).expect(200);
+
+      // Assert
+      const mine = (await get('/me/gdpf-reports', staff).expect(200)).body as {
+        comments: string[];
+        oneOnOnes: unknown[];
+        overall: number;
+      }[];
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({ comments: ['Sigap membantu.'], overall: 4 });
+      expect(mine[0]?.oneOnOnes).toHaveLength(1);
+      expect(JSON.stringify(mine)).not.toContain(kadepSrd.membershipId);
+      for (let i = 0; i < 50 && sent.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+      expect(sent[0]?.subject).toContain('GDPF Ganjil');
+      expect((await get('/me/gdpf-reports', iaStaff).expect(200)).body).toEqual([]);
+    });
+  });
+
+  describe('appreciation (US-24.8)', () => {
+    const publishFor = async (who: Person) => {
+      await oneOnOne(who).expect(201);
+      await post(personPath(who, '/report'), asisten).expect(200);
+    };
+
+    it('ranks the published reports, confirms them and shows the winners to every functionary', async () => {
+      // Arrange
+      await publishFor(staff);
+      await publishFor(kadepSrd);
+
+      // Act
+      const preview = await get(`/assessments/${assessmentId}/appreciation`, asisten).expect(200);
+      await post(`/assessments/${assessmentId}/appreciation/confirm`, asisten).expect(200);
+
+      // Assert: the staff's report scored, the Kadep's has nothing to score and is not ranked
+      expect(
+        (preview.body as { category: string; membershipId: string }[]).map((w) => [
+          w.category,
+          w.membershipId,
+        ]),
+      ).toEqual([['STAFF', staff.membershipId]]);
+      const latest = await get('/appreciation/latest', iaStaff).expect(200);
+      expect((latest.body as { membership: { id: string } }[]).map((w) => w.membership.id)).toEqual(
+        [staff.membershipId],
+      );
+    });
+
+    it('replaces the winners when confirmed again', async () => {
+      await publishFor(staff);
+      await post(`/assessments/${assessmentId}/appreciation/confirm`, asisten).expect(200);
+      await post(`/assessments/${assessmentId}/appreciation/confirm`, asisten).expect(200);
+
+      expect(await prisma.appreciation.count()).toBe(1);
+    });
+
+    it('refuses to confirm without a ranked report (409), an unknown assessment (404) and others (403)', async () => {
+      await post(`/assessments/${assessmentId}/appreciation/confirm`, asisten).expect(409);
+      await post(`/assessments/${UNKNOWN}/appreciation/confirm`, asisten).expect(404);
+      await get(`/assessments/${assessmentId}/appreciation`, kadepSrd).expect(403);
+      expect((await get('/appreciation/latest', staff).expect(200)).body).toEqual([]);
     });
   });
 });
