@@ -105,11 +105,11 @@ function useMerchMutation<I, O>(fn: (input: I) => Promise<O>) {
   return useMutation({ mutationFn: fn, onSuccess: () => invalidate(queryClient) });
 }
 
-export const useProducts = (query: { archived?: boolean; q?: string; page: number }) =>
+export const useProducts = (query: { archived?: boolean; q?: string; page: number }, limit = 12) =>
   useQuery({
-    queryKey: ['merch', 'products', query],
+    queryKey: ['merch', 'products', query, limit],
     queryFn: async () =>
-      (await api.get<Paginated<Product>>('/products', { params: { ...query, limit: 12 } })).data,
+      (await api.get<Paginated<Product>>('/products', { params: { ...query, limit } })).data,
     placeholderData: keepPreviousData,
   });
 
