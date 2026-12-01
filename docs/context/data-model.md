@@ -67,6 +67,8 @@ one position per user per period, attached to the right unit level.
 | Donation (built, US-22) | driveId, donorId (kept even when anonymous: email and Donasiku), displayName? (null when anonymous), anonymous, amount > 0 (CHECK), transferredOn, proofFileId (unique, kind DONATION_PROOF; only SSD and the donor download it), status (DonationStatus), reason?, decidedById?, decidedAt? |
 | Disbursement (built, US-22) | driveId, disbursedOn, recipient, amount > 0 (CHECK), description, proofFileId (unique, kind DISBURSEMENT_PROOF; public), createdById; the sum never exceeds the verified donations (checked under a row lock) |
 | DesignRequest (built, US-23.1–23.2) | prokerId, kind (DesignKind), brief, size, deadline (00:00 WIB, ≥ H+3), status (DesignStatus), revisions 0–2 (CHECK), note? (rejection reason or latest revision request), briefFileId? (kind DESIGN_BRIEF), resultFileId? (kind DESIGN_RESULT), resultLink?, designerMembershipId? (a Biro Creative Design member), requesterId |
+| Publication (built, US-23.3–23.4) | designRequestId (must be DONE), platform (SocialPlatform), caption, scheduledAt, status (PublicationStatus), postLink?, postedAt?, reach?/likes?/comments? (CHECK ≥ 0), requesterId |
+| Documentation (built, US-23.5) | prokerId, designRequestId? (same proker), title, fileId? (kind DOCUMENTATION_PHOTO, JPG/PNG ≤ 10 MB) or videoLink? (CHECK not both; the service requires one), uploadedById |
 | PublishRequest, MediaAsset | CMI social-media schedule and documentation (US-23.3–23.5, next PR) |
 | GdpfIndicator, AssessmentPeriod, RaterAssignment, Rating, ObjectiveScore, OneOnOne, SemesterReport, Appreciation | Personalia GDPF |
 | Attendance (generalised) | attendance against an attendable: meeting, program session or internal event |
@@ -88,6 +90,7 @@ one position per user per period, attached to the right unit level.
 - `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
 - `EventAudience`: FUNGSIONARIS, FUNGSIONARIS_DAN_MAHASISWA. `InternalEventStatus`: DRAFT, PUBLISHED.
 - `DesignKind`: FEED, STORY, BANNER, VIDEO, LAINNYA. `DesignStatus`: SUBMITTED → ACCEPTED → IN_PROGRESS → AWAITING_APPROVAL → DONE, or → REVISION → IN_PROGRESS (≤ 2); REJECTED from SUBMITTED/ACCEPTED (`moveProblem`).
+- `SocialPlatform`: INSTAGRAM, LINKEDIN, X, WEBSITE. `PublicationStatus`: SCHEDULED → POSTED or CANCELLED (only from SCHEDULED; engagement only when POSTED).
 - `DriveStatus`: OPEN → CLOSED. `DonationStatus`: PENDING → VERIFIED / REJECTED (reason ≥ 10).
 - `ProgramStatus`: DRAFT → PUBLISHED → CLOSED. `ProgramRegistrationStatus`: PENDING → ACCEPTED / REJECTED (selective only).
 - `PartnerKind`: PERUSAHAAN, KOMUNITAS, ORMAWA, INSTANSI, MEDIA_PARTNER. `CollaborationKind`: SPONSORSHIP, MEDIA_PARTNER, PEMBICARA, KUNJUNGAN, MOU.
@@ -151,6 +154,8 @@ Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and
 ProfitDeposit(`depositedOn`) for the report range.
 InternalEvent(`status`, `endsAt`) for the upcoming/past lists; EventRegistration(`userId`).
 DesignRequest(`status`, `deadline`), (`prokerId`), (`requesterId`).
+Publication(`scheduledAt`), (`designRequestId`), partial unique (`designRequestId`, `platform`) WHERE status <> CANCELLED (one live post per platform).
+Documentation(`prokerId`, `createdAt`).
 DonationDrive(`status`, `endsOn`); Donation(`driveId`, `status`), (`donorId`); Disbursement(`driveId`).
 DevelopmentProgram(`status`, `registrationOpensAt`); ProgramSession(`programId`, `startsAt`); ProgramRegistration(`userId`); SessionAttendance(`registrationId`).
 Collaboration(`status`, `endDate`), (`partnerId`), (`alumnusId`), (`prokerId`); RelationRequest(`prokerId`), (`status`, `deadline`).
