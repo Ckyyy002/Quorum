@@ -615,3 +615,16 @@ describe('EA relations (US-21)', () => {
     expect(can(guest, 'relations:request-view', proker)).toBe(false);
   });
 });
+
+describe('SRD programs (US-15)', () => {
+  it('lets Mahasiswa TC view, SRD manage and only the Kadep/Sekdep SRD publish', () => {
+    expect(can({ ...guest, verifiedStudent: true }, 'program:view')).toBe(true);
+    expect(can(guest, 'program:view')).toBe(false);
+    expect(can(member('STAFF', { departmentCode: 'SRD' }), 'program:manage')).toBe(true);
+    expect(can(member('STAFF', { departmentCode: 'IA' }), 'program:manage')).toBe(false);
+    expect(can(member('STAFF', { departmentCode: 'SRD' }), 'program:publish')).toBe(false);
+    expect(can(member('SEKRETARIS_DEPARTEMEN', { departmentCode: 'SRD' }), 'program:publish')).toBe(
+      true,
+    );
+  });
+});
