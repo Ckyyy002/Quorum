@@ -32,10 +32,21 @@
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
 | US-19 EDD merch | Done (PR #81) | 19.1–19.4 API + web; not yet clicked through in a browser |
-| US-20 IA internal events | Built (`feat/QRM-20-01-internal-events`, PR open) | 20.1–20.3 API + web; not yet clicked through in a browser |
+| US-20 IA internal events | Done (PR #82) | 20.1–20.3 API + web; not yet clicked through in a browser |
+| US-21 EA relations | Built (`feat/QRM-21-01-ea-relations`, PR open) | 21.1–21.4 API + web; clicked through: partner, collaboration (ending soon, status), request from the proker page as Kadep; EA status moves through the API with both emails in Mailpit |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
+- US-21 (`feat/QRM-21-01-ea-relations`): `RelationsModule` (controllers `/partners`, `/alumni`, `/collaborations`,
+  `/relation-requests`, `/prokers/:id/relation-requests`); migration `ea_relations` (Partner, Alumnus, Collaboration,
+  RelationRequest, enums PartnerKind/CollaborationKind/CollaborationStatus/RelationRequestStatus, AttachmentKind MOU,
+  hand-written CHECKs: one counterpart, contact only with consent; trgm DROP INDEX lines removed);
+  `relations/domain/relations.ts` (`canMoveCollaboration`, `canMoveRequest`, `endingSoon`/`endingSoonCutoff`,
+  `counterpartProblem`, `contactProblem`, `deadlineProblem`); rules `relations:view|manage|request|request-view`; status
+  moves are conditional updates (409 on a lost race); event `relation-request.updated` → template
+  `relationRequestUpdated`. Web: `features/relations` (`/relasi` tabs Permintaan / Kerja sama / Mitra / Alumni, menu
+  "Relasi" for EA + BPH, `ProkerRequestsSection` on the proker page). QA accounts `qa5-ea`, `qa5-kadep` (Kadep CMI) and
+  proker "CMI Design Talk" in the dev DB only.
 - US-20 (`feat/QRM-20-01-internal-events`): `InternalEventModule`; migration `internal_event` (InternalEvent,
   EventRegistration, enums EventAudience/InternalEventStatus); `internal-event/domain/internal-event.ts` (`inAudience`,
   `scheduleProblem`, `quotaProblem`, `registerProblem`, `cancelProblem`, `openAttendanceProblem`, `attendanceRecap`);
@@ -203,17 +214,18 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 738 tests): statements 99.37%, branches 88.71% (reported, not enforced), functions 99.81%, lines 99.77%.
+- api (Jest, unit + e2e, 777 tests): statements 99.32%, branches 88.19% (reported, not enforced), functions 99.83%, lines 99.78%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
 ## Next steps
-1. Click US-16 … 19 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
+1. Click US-16 … 20 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
    EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD; IA event draft → publish →
-   register → QR check-in → recap), then continue with US-21 EA partners and alumni (#24).
-2. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
+   register → QR check-in → recap); US-21 still unclicked: alumni consent, MoU upload, EA status buttons in the web.
+2. Close US-14.3 (#17, Mahasiswa TC home) or continue with the next department service (US-22 SSD #25).
+3. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
-3. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
+4. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
 
 ## Assumptions (confirm with the user if they matter)
 - Documents of a kesekjenan no Sekjen Adm/Keu covers (Biro Personalia) can be reviewed by either holder.
@@ -321,6 +333,15 @@
   before the start like meetings and only registered people check in (no manual marks); the recap groups by the
   department of the active jabatan ("Tanpa departemen" for students) and by the batch of the approved Mahasiswa TC
   verification ("Tidak diketahui" for functionaries without one); no emails.
+
+- US-21 (decided by the user): partners, alumni, collaborations and the request inbox are read by EA + BPH only (403
+  otherwise, the Admin included); no delete endpoints; withdrawing consent erases the contact; request statuses move
+  DITERIMA → DIPROSES → TERPENUHI / TIDAK_TERPENUHI, linking a collaboration is optional; collaboration status changes
+  send no email.
+- US-21 (chosen, tell the user if wrong): a collaboration has exactly one counterpart (partner or alumnus), fixed after
+  creation; "ending soon" = running (not SELESAI/BATAL) with endDate within 30 days, overdue ones included; the MoU is a
+  PDF only; only the Kadep/Sekdep of the proker's department files a request (active period), its department members
+  read it on the proker page; the request deadline may be today but not earlier; the email links to the proker page.
 
 ## Open questions / blockers
 - (none)

@@ -56,7 +56,10 @@ one position per user per period, attached to the right unit level.
 | ProfitDeposit (built, US-19) | depositedOn (00:00 WIB), amount, note?, proofFileId (unique, kind DEPOSIT_PROOF, required), createdById |
 | InternalEvent (built, US-20) | name, description, startsAt, endsAt, place, audience (EventAudience), quota? (null = no limit), registrationDeadline (≤ startsAt), posterFileId? (unique, kind POSTER), status (DRAFT/PUBLISHED), publishedAt?, attendanceOpen, qrSecret (new per opening), createdById, updatedById |
 | EventRegistration (built, US-20) | eventId, userId (unique together), attendedAt?, createdAt; cancelling deletes the row |
-| Partner, Alumnus, Collaboration, RelationRequest | EA relations (contact fields restricted) |
+| Partner (built, US-21) | name (unique), kind (PartnerKind), contactPerson, notes?, createdById, updatedById; read by EA + BPH only |
+| Alumnus (built, US-21) | name, batchYear, company?, position?, field?, consentToContact, contact? (CHECK: null unless consent; withdrawing consent erases it), createdById, updatedById |
+| Collaboration (built, US-21) | title, kind (CollaborationKind), status (CollaborationStatus), partnerId? / alumnusId? (CHECK: exactly one), prokerId?, value? (rupiah), endDate? (00:00 WIB), mouFileId? (unique, kind MOU, PDF); "ending soon" derived, never stored |
+| RelationRequest (built, US-21) | prokerId, need (CollaborationKind), description, deadline (00:00 WIB), status (RelationRequestStatus), response?, collaborationId?, requesterId, updatedById |
 | DonationDrive, Donation, Disbursement | SSD donations and disbursements |
 | DesignRequest, PublishRequest, MediaAsset | CMI requests, social-media schedule, documentation |
 | GdpfIndicator, AssessmentPeriod, RaterAssignment, Rating, ObjectiveScore, OneOnOne, SemesterReport, Appreciation | Personalia GDPF |
@@ -78,6 +81,9 @@ one position per user per period, attached to the right unit level.
 - `CompetitionCategory`: CP, CTF, UIUX, DATA, BUSINESS_PLAN, KARYA_TULIS, LAINNYA. `CompetitionLevel`: NASIONAL, INTERNASIONAL.
 - `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
 - `EventAudience`: FUNGSIONARIS, FUNGSIONARIS_DAN_MAHASISWA. `InternalEventStatus`: DRAFT, PUBLISHED.
+- `PartnerKind`: PERUSAHAAN, KOMUNITAS, ORMAWA, INSTANSI, MEDIA_PARTNER. `CollaborationKind`: SPONSORSHIP, MEDIA_PARTNER, PEMBICARA, KUNJUNGAN, MOU.
+  `CollaborationStatus`: PENJAJAKAN → NEGOSIASI → DISEPAKATI → SELESAI, BATAL from any running step (`canMoveCollaboration`).
+  `RelationRequestStatus`: DITERIMA → DIPROSES → TERPENUHI; TIDAK_TERPENUHI from DITERIMA or DIPROSES (`canMoveRequest`).
 - `StockReason`: INITIAL, RESTOCK, SALE, SALE_CANCELLED. `PaymentMethod`: TUNAI, TRANSFER.
 
 ## Invariants
@@ -135,3 +141,4 @@ Competition(`registrationDeadline`) for the default order, (`category`, `level`)
 Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and day filter, (`endsAt`) for upcoming/past. StockMovement(`variantId`, `createdAt`) for the log; Sale(`soldAt`) and
 ProfitDeposit(`depositedOn`) for the report range.
 InternalEvent(`status`, `endsAt`) for the upcoming/past lists; EventRegistration(`userId`).
+Collaboration(`status`, `endDate`), (`partnerId`), (`alumnusId`), (`prokerId`); RelationRequest(`prokerId`), (`status`, `deadline`).

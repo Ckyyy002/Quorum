@@ -77,6 +77,7 @@ A failure is logged, never thrown: the request already succeeded.
 | `meeting.scheduled|updated|cancelled`, `minutes.published` | invitees except the organizer |
 | `verification.decided` | the applicant |
 | `aspiration.responded` | the author of a named aspiration (anonymous ones have nobody) |
+| `relation-request.updated` | the requester (link to the proker page) |
 
 Scheduled reminders (US-10, `ReminderService`, `@nestjs/schedule`): daily 07:00 WIB, tasks due tomorrow → assignee;
 checklist items and open document deadlines due in two days → PIC + Dept leads (Sekjen Bidang for a special biro),
@@ -144,6 +145,11 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/internal-events/:id/registrations` — `internal-event:view` — US-20.2 register myself; 403 outside the audience, 409 closed / full / registered already (checked under `SELECT … FOR UPDATE` on the event row); `DELETE …/:id/registrations/me` — cancel until the deadline (409 after, 404 not registered)
 - `GET …/:id/registrations`, `POST …/:id/attendance/open|close`, `GET …/:id/attendance/token`, `GET …/:id/attendance/recap` — IA — US-20.3, open from 30 min before the start for a published event; tokens are the meeting HMAC tokens (`meeting/domain/attendance-rules`)
 - `POST /api/v1/internal-events/:id/check-in` — `internal-event:view` — `{token}`; 400 closed / invalid / expired, 403 not registered, 409 checked in already
+- `POST /api/v1/partners`, `PATCH …/:id` — EA functionaries (`relations:manage`) — US-21.1; 409 duplicate name. `GET /api/v1/partners?kind&q&page`, `GET …/:id` — EA + BPH (`relations:view`), 403 for everyone else (contact data)
+- `POST /api/v1/alumni`, `PATCH …/:id` — EA — US-21.2; 400 contact without consent, consent false erases the contact. `GET /api/v1/alumni?batchYear&q&page`, `GET …/:id` — `relations:view`
+- `POST /api/v1/collaborations`, `PATCH …/:id` — EA — US-21.3; exactly one of partnerId/alumnusId (400), 404 unknown partner/alumnus/proker; counterpart fixed after create. `POST …/:id/status` — EA — 409 skipped step or concurrent move. `PUT …/:id/mou` — EA — PDF ≤ 10 MB (400/413). `GET /api/v1/collaborations?status&kind&partnerId&alumnusId&prokerId&endingSoon&q&page`, `GET …/:id`, `GET …/:id/mou` — `relations:view`; rows carry `endingSoon`
+- `POST /api/v1/prokers/:id/relation-requests` — Kadep/Sekdep of the proker's department, active period (`relations:request`, scope `proker`) — US-21.4 `{need, description, deadline}`; 400 past deadline. `GET /api/v1/prokers/:id/relation-requests` — department members, EA, BPH (`relations:request-view`)
+- `GET /api/v1/relation-requests?status&need&q&page`, `GET …/:id` — `relations:view`; `POST …/:id/status` — EA — `{status, response?, collaborationId?}`; 409 refused or concurrent move; emits `relation-request.updated`
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
@@ -215,7 +221,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
 - The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
   department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
-  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`), `internal-event:*` = `IA` (Kadep/Sekdep only for `internal-event:publish`); helpers `usesServices` and `worksIn`). Services that change what they return by role call
+  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`), `internal-event:*` = `IA` (Kadep/Sekdep only for `internal-event:publish`), `relations:view` = `EA` + BPH, `relations:manage` = `EA`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
   `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the
