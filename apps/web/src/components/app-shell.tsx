@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   GanttChart,
+  GraduationCap,
   Handshake,
   LayoutDashboard,
   ListTodo,
@@ -129,6 +130,7 @@ export function AppShell() {
         {(user.isMahasiswaTc || user.isAdmin) && (
           <NavGroup title="LAYANAN">
             <NavItem to="/aspirasi" icon={Megaphone} label="Aspirasi" />
+            <NavItem to="/program" icon={GraduationCap} label="Program SRD" />
             <NavItem to="/lomba" icon={Trophy} label="Info lomba" />
             <NavItem to="/komunitas" icon={UsersRound} label="Komunitas" />
             <NavItem to="/acara" icon={PartyPopper} label="Acara internal" />
