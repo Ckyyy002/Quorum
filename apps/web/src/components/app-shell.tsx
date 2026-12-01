@@ -108,7 +108,10 @@ export function AppShell() {
         </div>
         <NavGroup title="KERJA">
           <NavItem to="/" icon={LayoutDashboard} label="Dashboard" />
-          <NavItem to="/proker" icon={ClipboardList} label="Proker" />
+          {/* proker:view is members and Admin only; Mahasiswa TC would get a 403 page. */}
+          {(user.membership || user.isAdmin) && (
+            <NavItem to="/proker" icon={ClipboardList} label="Proker" />
+          )}
           {user.membership && <NavItem to="/tugas" icon={ListTodo} label="Tugasku" />}
           {user.membership && <NavItem to="/rapat" icon={CalendarDays} label="Rapat" />}
           {(user.membership || user.isAdmin) && (
