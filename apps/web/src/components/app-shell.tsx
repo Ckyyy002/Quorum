@@ -16,6 +16,7 @@ import {
   GraduationCap,
   HandHeart,
   Handshake,
+  History,
   LayoutDashboard,
   ListTodo,
   LogOut,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react';
 import { seesPublications } from '@/features/design/publication-api';
 import { isPersonalia, readsReports } from '@/features/personalia/personalia-api';
+import { seesAudit } from '@/features/audit/audit-api';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import type { MyMembership } from '@/features/auth/auth-api';
@@ -137,6 +139,7 @@ export function AppShell() {
             <NavItem to="/arsip" icon={Archive} label="Arsip" />
           )}
           {seesRelations(user) && <NavItem to="/relasi" icon={Handshake} label="Relasi" />}
+          {seesAudit(user) && <NavItem to="/audit" icon={History} label="Log audit" />}
           {user.membership && <NavItem to="/desain" icon={Palette} label="Desain CMI" />}
           {user.membership && (
             <NavItem to="/penilaian" icon={ClipboardCheck} label="Penilaian GDPF" />
