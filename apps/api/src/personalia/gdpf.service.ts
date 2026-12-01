@@ -86,8 +86,8 @@ export class GdpfService {
     if ((await this.gdpf.notClosed(now)).length > 0) {
       throw new ConflictException('Close the running assessment before opening another');
     }
+    // gdpf:manage needs a membership in the active period, so one exists.
     const periodId = await this.gdpf.activePeriodId();
-    if (!periodId) throw new ConflictException('There is no active period to assess');
 
     const plan = planRaters(await this.gdpf.activeMembers());
     // closesAt is exclusive: ratings are taken through the whole last WIB day.
@@ -178,8 +178,8 @@ export class GdpfService {
 
   /** US-24.3: the people I rate in assessments that have not closed, with my answers so far. */
   async mine(userId: string) {
-    const membershipId = (await this.policy.actorFor(userId)).membership?.id;
-    if (!membershipId) return [];
+    // gdpf:rate already required a membership.
+    const membershipId = (await this.policy.actorFor(userId)).membership?.id ?? '';
     const now = new Date();
     return (await this.gdpf.mine(membershipId, now)).map((a) => ({
       ...a,

@@ -101,8 +101,8 @@ export class GdpfRepository {
       );
   }
 
-  async activePeriodId(): Promise<string | null> {
-    return (await this.prisma.period.findFirst({ where: { isActive: true } }))?.id ?? null;
+  async activePeriodId(): Promise<string> {
+    return (await this.prisma.period.findFirstOrThrow({ where: { isActive: true } })).id;
   }
 
   /** The assessment and all its planned raters in one transaction; returns the raters to email. */
