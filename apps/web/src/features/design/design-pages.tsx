@@ -32,6 +32,7 @@ import {
   type DesignRequest,
   type DesignStatus,
 } from './design-api';
+import { PublicationSection } from './publication-pages';
 
 export function DesignStatusBadge({ status }: { status: DesignStatus }) {
   return (
@@ -220,6 +221,7 @@ export function DesignRequestPage() {
           </div>
           {cmi && RESULT_STATUSES.includes(r.status) && <ResultForm id={r.id} />}
           {r.nextMoves.length > 0 && <Moves r={r} cmi={cmi} />}
+          {state.status === 'authenticated' && <PublicationSection r={r} me={state.user} />}
           <p className="text-xs text-muted-foreground">Diajukan {formatDateTime(r.createdAt)}</p>
         </>
       )}

@@ -12,6 +12,7 @@ import { DocumentSection } from '@/features/document/document-section';
 import { TaskBoard } from '@/features/task/task-board';
 import { ChecklistSection } from './checklist-section';
 import { ClashWarning } from './clash-warning';
+import { DocumentationSection } from '@/features/design/documentation-section';
 import { ProkerDesignSection } from '@/features/design/proker-design-section';
 import { ProkerRequestsSection } from '@/features/relations/proker-requests-section';
 import { EvaluationSection } from './evaluation-section';
@@ -78,6 +79,7 @@ export function ProkerDetailPage() {
       <EvaluationSection proker={p} canEdit={rights.evaluate} />
       <ProkerRequestsSection proker={p} me={state.user} canFile={rights.manage} />
       <ProkerDesignSection proker={p} me={state.user} canAsk={rights.status} />
+      <DocumentationSection proker={p} me={state.user} />
       <TaskBoard proker={p} canManage={rights.tasks} myMembershipId={state.user.membership?.id} />
       <CommitteeSection proker={p} canEdit={rights.committee} />
     </section>
