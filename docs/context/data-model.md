@@ -63,7 +63,9 @@ one position per user per period, attached to the right unit level.
 | Alumnus (built, US-21) | name, batchYear, company?, position?, field?, consentToContact, contact? (CHECK: null unless consent; withdrawing consent erases it), createdById, updatedById |
 | Collaboration (built, US-21) | title, kind (CollaborationKind), status (CollaborationStatus), partnerId? / alumnusId? (CHECK: exactly one), prokerId?, value? (rupiah), endDate? (00:00 WIB), mouFileId? (unique, kind MOU, PDF); "ending soon" derived, never stored |
 | RelationRequest (built, US-21) | prokerId, need (CollaborationKind), description, deadline (00:00 WIB), status (RelationRequestStatus), response?, collaborationId?, requesterId, updatedById |
-| DonationDrive, Donation, Disbursement | SSD donations and disbursements |
+| DonationDrive (built, US-22) | title, description, target > 0 (CHECK), startsOn ≤ endsOn (CHECK; 00:00 WIB), officialAccount, posterFileId? (unique, kind POSTER), status (DriveStatus), closedAt?, createdById, updatedById; totals and balance summed on read |
+| Donation (built, US-22) | driveId, donorId (kept even when anonymous: email and Donasiku), displayName? (null when anonymous), anonymous, amount > 0 (CHECK), transferredOn, proofFileId (unique, kind DONATION_PROOF; only SSD and the donor download it), status (DonationStatus), reason?, decidedById?, decidedAt? |
+| Disbursement (built, US-22) | driveId, disbursedOn, recipient, amount > 0 (CHECK), description, proofFileId (unique, kind DISBURSEMENT_PROOF; public), createdById; the sum never exceeds the verified donations (checked under a row lock) |
 | DesignRequest, PublishRequest, MediaAsset | CMI requests, social-media schedule, documentation |
 | GdpfIndicator, AssessmentPeriod, RaterAssignment, Rating, ObjectiveScore, OneOnOne, SemesterReport, Appreciation | Personalia GDPF |
 | Attendance (generalised) | attendance against an attendable: meeting, program session or internal event |
@@ -84,6 +86,7 @@ one position per user per period, attached to the right unit level.
 - `CompetitionCategory`: CP, CTF, UIUX, DATA, BUSINESS_PLAN, KARYA_TULIS, LAINNYA. `CompetitionLevel`: NASIONAL, INTERNASIONAL.
 - `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
 - `EventAudience`: FUNGSIONARIS, FUNGSIONARIS_DAN_MAHASISWA. `InternalEventStatus`: DRAFT, PUBLISHED.
+- `DriveStatus`: OPEN → CLOSED. `DonationStatus`: PENDING → VERIFIED / REJECTED (reason ≥ 10).
 - `ProgramStatus`: DRAFT → PUBLISHED → CLOSED. `ProgramRegistrationStatus`: PENDING → ACCEPTED / REJECTED (selective only).
 - `PartnerKind`: PERUSAHAAN, KOMUNITAS, ORMAWA, INSTANSI, MEDIA_PARTNER. `CollaborationKind`: SPONSORSHIP, MEDIA_PARTNER, PEMBICARA, KUNJUNGAN, MOU.
   `CollaborationStatus`: PENJAJAKAN → NEGOSIASI → DISEPAKATI → SELESAI, BATAL from any running step (`canMoveCollaboration`).
@@ -145,5 +148,6 @@ Competition(`registrationDeadline`) for the default order, (`category`, `level`)
 Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and day filter, (`endsAt`) for upcoming/past. StockMovement(`variantId`, `createdAt`) for the log; Sale(`soldAt`) and
 ProfitDeposit(`depositedOn`) for the report range.
 InternalEvent(`status`, `endsAt`) for the upcoming/past lists; EventRegistration(`userId`).
+DonationDrive(`status`, `endsOn`); Donation(`driveId`, `status`), (`donorId`); Disbursement(`driveId`).
 DevelopmentProgram(`status`, `registrationOpensAt`); ProgramSession(`programId`, `startsAt`); ProgramRegistration(`userId`); SessionAttendance(`registrationId`).
 Collaboration(`status`, `endDate`), (`partnerId`), (`alumnusId`), (`prokerId`); RelationRequest(`prokerId`), (`status`, `deadline`).

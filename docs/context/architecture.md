@@ -77,6 +77,7 @@ A failure is logged, never thrown: the request already succeeded.
 | `meeting.scheduled|updated|cancelled`, `minutes.published` | invitees except the organizer |
 | `verification.decided` | the applicant |
 | `aspiration.responded` | the author of a named aspiration (anonymous ones have nobody) |
+| `donation.decided` | the donor, anonymous ones too (verified / rejected with the reason) |
 | `program.registered` | the person who registered (confirmation; "menunggu seleksi" on a selective program) |
 | `program.registration-decided` | the participant (accepted / rejected) |
 | `relation-request.updated` | the requester (link to the proker page) |
@@ -147,6 +148,12 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/internal-events/:id/registrations` — `internal-event:view` — US-20.2 register myself; 403 outside the audience, 409 closed / full / registered already (checked under `SELECT … FOR UPDATE` on the event row); `DELETE …/:id/registrations/me` — cancel until the deadline (409 after, 404 not registered)
 - `GET …/:id/registrations`, `POST …/:id/attendance/open|close`, `GET …/:id/attendance/token`, `GET …/:id/attendance/recap` — IA — US-20.3, open from 30 min before the start for a published event; tokens are the meeting HMAC tokens (`meeting/domain/attendance-rules`)
 - `POST /api/v1/internal-events/:id/check-in` — `internal-event:view` — `{token}`; 400 closed / invalid / expired, 403 not registered, 409 checked in already
+- `POST /api/v1/donation-drives`, `PATCH …/:id` — Kadep/Sekdep SSD (`donation:manage`) — US-22.1 multipart + optional poster (≤ 2 MB); 400 period ends before it starts; 409 closed drive. `POST …/:id/close` — 409 closed already
+- `GET /api/v1/donation-drives?status&q&page`, `GET …/:id`, `GET …/:id/poster` — Mahasiswa TC + Admin (`donation:view`); every drive carries `collected`, `percent` (+ `disbursed`, `balance` on the detail)
+- `POST /api/v1/donation-drives/:id/donations` — `donation:view` — US-22.2 multipart `{amount, transferredOn, anonymous?, displayName?}` + required proof (JPG/PNG/PDF ≤ 2 MB, 413 above); 400 future transfer or missing name; 409 closed or outside the period. `GET /api/v1/me/donations` — Donasiku
+- `GET /api/v1/donation-drives/:id/donations?status&page` — SSD functionaries (`donation:verify`); anonymous rows read "Anonim" with `donor: null`. `POST /api/v1/donations/:id/decision` — SSD — `{status: VERIFIED|REJECTED, reason?}`; 400 rejection without a 10-character reason, 409 decided already; emits `donation.decided`. `GET /api/v1/donations/:id/proof` — SSD or the donor (403 otherwise)
+- `POST /api/v1/donation-drives/:id/disbursements` — `donation:manage` — US-22.4 multipart + required proof (≤ 10 MB); 409 more than the verified donations left (under `SELECT … FOR UPDATE`); allowed after closing
+- `GET /api/v1/donation-drives/:id/report?page` — `donation:view` — US-22.5 `{drive (totals), donations (name or "Anonim", amount, date), disbursements}`; no donor account or proof. `GET /api/v1/disbursements/:id/proof` — `donation:view`
 - `POST /api/v1/programs`, `PATCH …/:id` — SRD functionaries (`program:manage`) — US-15.1 JSON; 400 window closes before it opens, threshold outside 1–100; 409 closed program or quota below seats taken. `DELETE …/:id` — SRD — 204, 409 once somebody registered (row locked like registering)
 - `POST /api/v1/programs/:id/publish|close` — Kadep/Sekdep SRD (`program:publish`) — 409 not a draft / not published
 - `GET /api/v1/programs?status&q&page`, `GET …/:id` — Mahasiswa TC + Admin (`program:view`); drafts only for SRD (404 otherwise); detail adds `taken`, `inTargetBatch`, `myRegistration`
@@ -231,7 +238,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
 - The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
   department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
-  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`), `internal-event:*` = `IA` (Kadep/Sekdep only for `internal-event:publish`), `program:*` = `SRD` (Kadep/Sekdep only for `program:publish`), `relations:view` = `EA` + BPH, `relations:manage` = `EA`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
+  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`), `internal-event:*` = `IA` (Kadep/Sekdep only for `internal-event:publish`), `donation:view` = Mahasiswa TC, `donation:verify` = `SSD`, `donation:manage` = Kadep/Sekdep `SSD`, `program:*` = `SRD` (Kadep/Sekdep only for `program:publish`), `relations:view` = `EA` + BPH, `relations:manage` = `EA`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
   `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the
