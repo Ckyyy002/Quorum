@@ -289,6 +289,8 @@ describe('Personalia GDPF reports (e2e)', () => {
       );
       expect(await ids(kadepIa)).toEqual([iaStaff.membershipId]);
       await get(`/assessments/${assessmentId}/reports`, staff).expect(403);
+      await get('/assessments', kadepIa).expect(200);
+      await get('/assessments', staff).expect(403);
       await get(`/assessments/${UNKNOWN}/reports`, kadepSrd).expect(404);
     });
 
