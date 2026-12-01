@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AspirationResponded } from '../aspiration/aspiration.events';
+import { RelationRequestUpdated } from '../relations/relations.events';
 import { PasswordResetRequested } from '../auth/auth.events';
 import { DocumentStatusChanged } from '../document/document.events';
 import {
@@ -44,6 +45,12 @@ const ASPIRATION_STATUS: Record<string, string> = {
   FORWARDED: 'diteruskan ke pihak jurusan',
   RESOLVED: 'selesai ditindaklanjuti',
   REJECTED: 'tidak dapat ditindaklanjuti',
+};
+
+const REQUEST_HEADLINE: Record<string, string> = {
+  DIPROSES: 'sedang diproses',
+  TERPENUHI: 'terpenuhi',
+  TIDAK_TERPENUHI: 'tidak terpenuhi',
 };
 
 const VERIFICATION_HEADLINE: Record<string, string> = {
@@ -92,6 +99,19 @@ export class NotificationListener {
         'aspirationResponded',
         { title: e.title, headline: ASPIRATION_STATUS[e.status], response: e.response },
         `/aspirasi/${e.aspirationId}`,
+      ),
+    );
+  }
+
+  /** US-21.4: whoever filed the request hears about every status change. */
+  @OnEvent(RelationRequestUpdated.event)
+  onRelationRequestUpdated(e: RelationRequestUpdated) {
+    return this.safely(RelationRequestUpdated.event, () =>
+      this.notify(
+        [e.requester],
+        'relationRequestUpdated',
+        { prokerName: e.prokerName, headline: REQUEST_HEADLINE[e.status], response: e.response },
+        '/relasi/permintaan',
       ),
     );
   }
