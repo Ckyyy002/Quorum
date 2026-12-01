@@ -288,7 +288,7 @@ describe('EA relations (e2e)', () => {
 
       const page = res.body as Page<Collaboration>;
       expect(page.data.map((c) => c.id)).toEqual([soon.id]);
-      expect(page.data[0].endingSoon).toBe(true);
+      expect(page.data[0]?.endingSoon).toBe(true);
     });
 
     it('stops flagging a collaboration once it is finished', async () => {

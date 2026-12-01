@@ -5,7 +5,7 @@ export class RelationRequestUpdated {
   static readonly event = 'relation-request.updated';
   constructor(
     readonly requestId: string,
-    readonly prokerName: string,
+    readonly proker: { id: string; name: string },
     readonly status: RequestStatus,
     readonly response: string | null,
     readonly requester: { userId: string; name: string; email: string },

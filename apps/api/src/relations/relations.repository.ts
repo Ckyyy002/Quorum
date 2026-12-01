@@ -257,7 +257,7 @@ export class RelationsRepository {
       where: { id },
       select: {
         status: true,
-        proker: { select: { name: true } },
+        proker: { select: { id: true, name: true } },
         requester: { select: { id: true, name: true, email: true } },
       },
     });

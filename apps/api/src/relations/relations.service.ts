@@ -235,7 +235,7 @@ export class RelationsService {
     const { requester } = current;
     this.events.emit(
       RelationRequestUpdated.event,
-      new RelationRequestUpdated(id, current.proker.name, dto.status, dto.response ?? null, {
+      new RelationRequestUpdated(id, current.proker, dto.status, dto.response ?? null, {
         userId: requester.id,
         name: requester.name,
         email: requester.email,

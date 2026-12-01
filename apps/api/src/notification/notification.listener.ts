@@ -110,8 +110,9 @@ export class NotificationListener {
       this.notify(
         [e.requester],
         'relationRequestUpdated',
-        { prokerName: e.prokerName, headline: REQUEST_HEADLINE[e.status], response: e.response },
-        '/relasi/permintaan',
+        { prokerName: e.proker.name, headline: REQUEST_HEADLINE[e.status], response: e.response },
+        // The requester may not open EA's pages; the proker page shows their requests.
+        `/proker/${e.proker.id}`,
       ),
     );
   }
