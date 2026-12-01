@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AspirationResponded } from '../aspiration/aspiration.events';
-import { DesignStatusChanged } from '../design/design.events';
+import { DesignStatusChanged, PublicationPosted } from '../design/design.events';
 import { DonationDecided } from '../donation/donation.events';
 import { ProgramRegistered, ProgramRegistrationDecided } from '../program/program.events';
 import { RelationRequestUpdated } from '../relations/relations.events';
@@ -130,6 +130,19 @@ export class NotificationListener {
         'designStatusChanged',
         { prokerName: e.prokerName, headline: DESIGN_HEADLINE[e.status], note: e.note },
         `/desain/${e.requestId}`,
+      ),
+    );
+  }
+
+  /** US-23.4: the requester gets the link of the published design. */
+  @OnEvent(PublicationPosted.event)
+  onPublicationPosted(e: PublicationPosted) {
+    return this.safely(PublicationPosted.event, () =>
+      this.notify(
+        [e.requester],
+        'publicationPosted',
+        { prokerName: e.prokerName, platform: e.platform, postLink: e.postLink },
+        `/desain/${e.designRequestId}`,
       ),
     );
   }

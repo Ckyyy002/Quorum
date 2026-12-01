@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CalendarRange,
   Palette,
+  CalendarClock,
   PartyPopper,
   ClipboardList,
   FileText,
@@ -24,6 +25,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import { seesPublications } from '@/features/design/publication-api';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import type { MyMembership } from '@/features/auth/auth-api';
@@ -132,6 +134,9 @@ export function AppShell() {
           )}
           {seesRelations(user) && <NavItem to="/relasi" icon={Handshake} label="Relasi" />}
           {user.membership && <NavItem to="/desain" icon={Palette} label="Desain CMI" />}
+          {seesPublications(user) && (
+            <NavItem to="/publikasi" icon={CalendarClock} label="Jadwal publikasi" />
+          )}
         </NavGroup>
         {(user.isMahasiswaTc || user.isAdmin) && (
           <NavGroup title="LAYANAN">

@@ -153,6 +153,8 @@ enum AttachmentKind {
   DESIGN_BRIEF
   /// The finished design uploaded by CMI (US-23.2).
   DESIGN_RESULT
+  /// An event photo uploaded as documentation (US-23.5).
+  DOCUMENTATION_PHOTO
 }
 
 enum EventAudience {
@@ -193,6 +195,19 @@ enum DesignStatus {
   REVISION
   DONE
   REJECTED
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  LINKEDIN
+  X
+  WEBSITE
+}
+
+enum PublicationStatus {
+  SCHEDULED
+  POSTED
+  CANCELLED
 }
 
 enum DriveStatus {
@@ -377,6 +392,8 @@ model User {
   donationsDecided        Donation[]            @relation("DonationDecidedBy")
   disbursements           Disbursement[]
   designRequests          DesignRequest[]       @relation("DesignRequester")
+  publicationsRequested   Publication[]         @relation("PublicationRequester")
+  documentationUploaded   Documentation[]       @relation("DocumentationUploader")
   partnersUpdated         Partner[]             @relation("PartnerUpdatedBy")
   alumniCreated           Alumnus[]             @relation("AlumnusCreatedBy")
   alumniUpdated           Alumnus[]             @relation("AlumnusUpdatedBy")
@@ -555,6 +572,7 @@ model Proker {
   collaborations   Collaboration[]
   relationRequests RelationRequest[]
   designRequests   DesignRequest[]
+  documentation    Documentation[]
   evaluation       ProkerEvaluation?
 
   @@index([departmentId])
@@ -781,6 +799,7 @@ model FileAttachment {
   disbursementProofOf Disbursement?
   designBriefOf       DesignRequest?  @relation("DesignBrief")
   designResultOf      DesignRequest?  @relation("DesignResult")
+  documentationOf     Documentation?
 
   @@index([documentId])
 }
@@ -1473,8 +1492,55 @@ model DesignRequest {
   requester  User            @relation("DesignRequester", fields: [requesterId], references: [id])
   briefFile  FileAttachment? @relation("DesignBrief", fields: [briefFileId], references: [id], onDelete: SetNull)
   resultFile FileAttachment? @relation("DesignResult", fields: [resultFileId], references: [id], onDelete: SetNull)
+  publications  Publication[]
+  documentation Documentation[]
 
   @@index([status, deadline])
   @@index([prokerId])
   @@index([requesterId])
+}
+
+/// US-23.3, 23.4: an approved design queued for Biro Sosial Media. At most one live (not cancelled) publication per
+/// design and platform: a hand-written partial unique index in the migration.
+model Publication {
+  id              String            @id @default(uuid(7))
+  designRequestId String
+  platform        SocialPlatform
+  caption         String
+  scheduledAt     DateTime
+  status          PublicationStatus @default(SCHEDULED)
+  postLink        String?
+  postedAt        DateTime?
+  /// Engagement recorded after posting (US-23.4), for the publication-product evaluation.
+  reach           Int?
+  likes           Int?
+  comments        Int?
+  requesterId     String
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  designRequest DesignRequest @relation(fields: [designRequestId], references: [id])
+  requester     User          @relation("PublicationRequester", fields: [requesterId], references: [id])
+
+  @@index([scheduledAt])
+  @@index([designRequestId])
+}
+
+/// US-23.5: one documentation item of a proker (optionally of one design request): a photo or a video link.
+model Documentation {
+  id              String   @id @default(uuid(7))
+  prokerId        String
+  designRequestId String?
+  title           String
+  fileId          String?  @unique
+  videoLink       String?
+  uploadedById    String
+  createdAt       DateTime @default(now())
+
+  proker        Proker          @relation(fields: [prokerId], references: [id])
+  designRequest DesignRequest?  @relation(fields: [designRequestId], references: [id])
+  file          FileAttachment? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  uploadedBy    User            @relation("DocumentationUploader", fields: [uploadedById], references: [id])
+
+  @@index([prokerId, createdAt])
 }

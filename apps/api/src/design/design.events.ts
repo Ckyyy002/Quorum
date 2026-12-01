@@ -17,3 +17,15 @@ export class DesignStatusChanged {
     readonly recipient: Person,
   ) {}
 }
+
+/** US-23.4: Biro Sosial Media posted the design; the notification module emails the requester the link. */
+export class PublicationPosted {
+  static readonly event = 'publication.posted';
+  constructor(
+    readonly designRequestId: string,
+    readonly prokerName: string,
+    readonly platform: string,
+    readonly postLink: string,
+    readonly requester: Person,
+  ) {}
+}
