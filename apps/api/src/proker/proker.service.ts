@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { AuditRecorded } from '../common/audit.events';
 import { eventDayRange } from '../common/event-range.dto';
 import { paginated, parseSort, skipTake } from '../common/pagination';
 import { wibDay } from '../common/wib';
@@ -110,6 +111,7 @@ export class ProkerService {
     );
     if (!created) throw new ConflictException(NAME_TAKEN);
     this.events.emit(ProkerCreated.event, new ProkerCreated(created.id));
+    await this.audit(userId, created.id, 'CREATE', null);
     return {
       ...(await this.get(created.id)),
       eventClashes: await this.clashes(created.id, eventDate),
@@ -118,6 +120,7 @@ export class ProkerService {
 
   /** A new type or event date moves the open checklist items in the same transaction (US-3.4 AC1). */
   async update(id: string, dto: UpdateProkerDto, userId: string) {
+    const before = await this.prokers.snapshot(id);
     const current = await this.prokers.findForChecklist(id);
     if (!current) throw new NotFoundException('Proker not found');
     const eventDate = dto.eventDate ? wibDay(dto.eventDate) : current.eventDate;
@@ -135,6 +138,7 @@ export class ProkerService {
         new ProkerEventDateChanged(id, eventDate),
       );
     }
+    await this.audit(userId, id, 'UPDATE', before);
     const setsDate = dto.eventDate ? eventDate : undefined;
     return { ...(await this.get(id)), eventClashes: await this.clashes(id, setsDate) };
   }
@@ -252,7 +256,9 @@ export class ProkerService {
   async assign(id: string, dto: AssignProkerDto, userId: string) {
     const current = await this.mustFind(id);
     await this.checkAssignment(current.departmentId, dto.biroId, dto.picMembershipId);
+    const before = await this.prokers.snapshot(id);
     await this.prokers.assign(id, { ...dto, updatedById: userId });
+    await this.audit(userId, id, 'ASSIGN', before);
     if (dto.picMembershipId && dto.picMembershipId !== current.picMembershipId) {
       this.events.emit(ProkerPicAssigned.event, new ProkerPicAssigned(id, dto.picMembershipId));
     }
@@ -264,7 +270,11 @@ export class ProkerService {
     if (proposal && PROPOSAL_LOCKED.includes(proposal)) {
       throw new ConflictException('A proker whose proposal is approved cannot be deleted');
     }
-    return this.prokers.softDelete(id, userId);
+    const before = await this.prokers.snapshot(id);
+    const deleted = await this.prokers.softDelete(id, userId);
+    // A soft delete is recorded as the deletedAt it set, so the entry shows when the proker disappeared.
+    await this.audit(userId, id, 'DELETE', before);
+    return deleted;
   }
 
   async changeStatus(id: string, dto: ChangeProkerStatusDto, userId: string) {
@@ -276,11 +286,13 @@ export class ProkerService {
         ? new BadRequestException(check.error)
         : new ConflictException(check.error);
     }
+    const before = await this.prokers.snapshot(id);
     await this.prokers.update(id, {
       status: dto.status,
       cancelReason: dto.status === 'CANCELLED' ? dto.reason : null,
       updatedById: userId,
     });
+    await this.audit(userId, id, 'STATUS', before);
     return this.get(id);
   }
 
@@ -310,6 +322,15 @@ export class ProkerService {
     const item = await this.prokers.findChecklistItem(prokerId, key);
     if (!item) throw new NotFoundException('Checklist item not found');
     return item;
+  }
+
+  /** US-12.1: emits the change from `before` to the row as it is now. */
+  private async audit(userId: string, id: string, action: string, before: object | null) {
+    const after = await this.prokers.snapshot(id);
+    this.events.emit(
+      AuditRecorded.event,
+      new AuditRecorded(userId, 'PROKER', id, action, before, after),
+    );
   }
 
   private async mustFind(id: string) {

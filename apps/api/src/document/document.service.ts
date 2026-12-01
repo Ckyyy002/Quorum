@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditRecorded } from '../common/audit.events';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { eventDayRange } from '../common/event-range.dto';
 import { paginated, parseSort, skipTake } from '../common/pagination';
@@ -138,6 +139,7 @@ export class DocumentService {
       await this.uploads.remove(stored?.id);
       throw new ConflictException(`This proker already has a ${dto.type}`);
     }
+    await this.audit(userId, created.id, 'CREATE', null);
     return this.get(created.id);
   }
 
@@ -159,8 +161,10 @@ export class DocumentService {
     }
     // The first file is version 1; every later one bumps the number.
     const version = file && doc._count.attachments > 0 ? doc.version + 1 : doc.version;
+    const before = await this.documents.snapshot(id);
     if (file) await this.storeDraft(file, userId, version, id);
     await this.documents.update(id, { ...dto, version, updatedById: userId });
+    await this.audit(userId, id, 'UPDATE', before);
     return this.get(id);
   }
 
@@ -301,6 +305,21 @@ export class DocumentService {
       DocumentStatusChanged.event,
       new DocumentStatusChanged(doc.id, action, doc.status, next.status, userId),
     );
+    // The workflow action (SUBMIT, APPROVE, …) names the entry; the note travels with the new status.
+    this.events.emit(
+      AuditRecorded.event,
+      new AuditRecorded(
+        userId,
+        'DOCUMENT',
+        doc.id,
+        action,
+        { status: doc.status },
+        {
+          status: next.status,
+          note: note ?? null,
+        },
+      ),
+    );
     return this.get(doc.id);
   }
 
@@ -370,6 +389,15 @@ export class DocumentService {
       documentId,
       version,
     });
+  }
+
+  /** US-12.1: emits the change from `before` to the row as it is now. */
+  private async audit(userId: string, id: string, action: string, before: object | null) {
+    const after = await this.documents.snapshot(id);
+    this.events.emit(
+      AuditRecorded.event,
+      new AuditRecorded(userId, 'DOCUMENT', id, action, before, after),
+    );
   }
 
   private async mustFind(id: string): Promise<Current> {

@@ -40,6 +40,11 @@ type Page = { skip: number; take: number };
 export class TaskRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** US-12.1: every column of the row (no relations), the before/after an audit entry is built from. */
+  snapshot(id: string) {
+    return this.prisma.task.findUnique({ where: { id } });
+  }
+
   /** What the service checks before a write: the proker's department and the current state. */
   findForWrite(id: string) {
     return this.prisma.task.findUnique({

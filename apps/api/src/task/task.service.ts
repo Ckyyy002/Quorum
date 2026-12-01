@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { AuditRecorded } from '../common/audit.events';
 import { paginated, parseSort, skipTake } from '../common/pagination';
 import { dayHasPassed, wibDay } from '../common/wib';
 import { hasEvidence } from '../upload/domain/upload-rules';
@@ -83,12 +84,14 @@ export class TaskService {
       updatedById: userId,
     });
     this.events.emit(TaskAssigned.event, new TaskAssigned(task.id, dto.assigneeMembershipId));
+    await this.audit(userId, task.id, 'CREATE', null);
     return withOverdue(task, new Date());
   }
 
   /** US-4.2: edit and reassign; only a changed deadline must be in the future. */
   async update(id: string, dto: UpdateTaskDto, userId: string) {
     const current = await this.mustFind(id);
+    const before = await this.tasks.snapshot(id);
     const newAssignee =
       dto.assigneeMembershipId !== current.assigneeMembershipId
         ? dto.assigneeMembershipId
@@ -102,12 +105,19 @@ export class TaskService {
       updatedById: userId,
     });
     if (newAssignee) this.events.emit(TaskAssigned.event, new TaskAssigned(id, newAssignee));
+    await this.audit(userId, id, 'UPDATE', before);
     return withOverdue(task, new Date());
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, userId: string): Promise<void> {
     const current = await this.mustFind(id);
+    const before = await this.tasks.snapshot(id);
     await this.tasks.delete(id);
+    // Tasks are hard-deleted, so the entry is the only trace left of what the task was.
+    this.events.emit(
+      AuditRecorded.event,
+      new AuditRecorded(userId, 'TASK', id, 'DELETE', before, null),
+    );
     await this.uploads.remove(current.evidenceFileId);
   }
 
@@ -151,11 +161,13 @@ export class TaskService {
         'Add a link or a file as evidence before marking the task DONE',
       );
     }
+    const before = await this.tasks.snapshot(id);
     const task = await this.tasks.update(id, {
       status: dto.status,
       completedAt: dto.status === 'DONE' ? new Date() : null,
       updatedById: userId,
     });
+    await this.audit(userId, id, 'STATUS', before);
     return withOverdue(task, new Date());
   }
 
@@ -175,6 +187,15 @@ export class TaskService {
       throw new BadRequestException('deadline must not be in the past');
     }
     return deadline;
+  }
+
+  /** US-12.1: emits the change from `before` to the row as it is now. */
+  private async audit(userId: string, id: string, action: string, before: object | null) {
+    const after = await this.tasks.snapshot(id);
+    this.events.emit(
+      AuditRecorded.event,
+      new AuditRecorded(userId, 'TASK', id, action, before, after),
+    );
   }
 
   private async mustFind(id: string) {

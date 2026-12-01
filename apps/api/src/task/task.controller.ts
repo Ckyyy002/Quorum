@@ -87,8 +87,8 @@ export class TaskController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @CheckPolicy('task:manage', 'task')
   @ApiNoContentResponse()
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tasks.remove(id);
+  remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.tasks.remove(id, user.userId);
   }
 
   /** Multipart: `evidenceUrl` and/or `file` (JPG, PNG, WebP, PDF, DOCX, XLSX, PPTX; max 10 MB). */
