@@ -1,4 +1,5 @@
 import {
+  attendanceRunning,
   batchProblem,
   cancelProblem,
   decideProblem,
@@ -90,6 +91,12 @@ describe('program domain', () => {
     expect(openAttendanceProblem('PUBLISHED', hours(0.25), now, early)).toBeNull();
     expect(openAttendanceProblem('PUBLISHED', hours(2), now, early)).toMatch(/30 minutes/);
     expect(openAttendanceProblem('CLOSED', hours(0), now, early)).toMatch(/published/);
+  });
+
+  it('attendanceRunning needs open attendance on a program that is still published', () => {
+    expect(attendanceRunning('PUBLISHED', true)).toBe(true);
+    expect(attendanceRunning('PUBLISHED', false)).toBe(false);
+    expect(attendanceRunning('CLOSED', true)).toBe(false);
   });
 
   describe('passStatus', () => {

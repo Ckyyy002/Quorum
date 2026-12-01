@@ -11,6 +11,7 @@ import { EARLY_MS, newQrSecret, signToken, verifyToken } from '../meeting/domain
 import { can } from '../policy/domain/policy';
 import { PolicyService } from '../policy/policy.service';
 import {
+  attendanceRunning,
   batchProblem,
   cancelProblem,
   decideProblem,
@@ -256,14 +257,18 @@ export class ProgramService {
 
   async token(sessionId: string) {
     const s = await this.mustFindSession(sessionId);
-    if (!s.attendanceOpen) throw new ConflictException('Attendance is not open');
+    if (!attendanceRunning(s.program.status, s.attendanceOpen)) {
+      throw new ConflictException('Attendance is not open');
+    }
     return signToken(s.qrSecret, sessionId, new Date());
   }
 
   /** US-15.3: 400 closed or bad token, 403 not an accepted participant, 409 checked in already. */
   async checkIn(userId: string, sessionId: string, token: string) {
     const s = await this.mustFindSession(sessionId);
-    if (!s.attendanceOpen) throw new BadRequestException('Attendance is not open');
+    if (!attendanceRunning(s.program.status, s.attendanceOpen)) {
+      throw new BadRequestException('Attendance is not open');
+    }
     const check = verifyToken(s.qrSecret, sessionId, token, new Date());
     if (check !== 'ok') {
       throw new BadRequestException(

@@ -87,6 +87,13 @@ export function openAttendanceProblem(
   return null;
 }
 
+/**
+ * US-15.3: check-ins and QR tokens need the session's attendance open *and* the program still published, because
+ * closing a program does not touch its sessions' `attendanceOpen` flag.
+ */
+export const attendanceRunning = (status: ProgramStatus, attendanceOpen: boolean): boolean =>
+  status === 'PUBLISHED' && attendanceOpen;
+
 export type PassStatus = 'ONGOING' | 'PASSED' | 'NOT_PASSED';
 
 export interface PassResult {

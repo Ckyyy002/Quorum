@@ -377,6 +377,19 @@ describe('SRD programs (e2e)', () => {
       expect(mine.pass).toMatchObject({ attended: 1, total: 1, percent: 100, status: 'PASSED' });
     });
 
+    it('stops check-ins and tokens once the program is closed, even with attendance left open', async () => {
+      const p = await published();
+      const sessionId = p.sessions[0]?.id ?? '';
+      await register(p.id, student.token).expect(201);
+      await post(`/program-sessions/${sessionId}/attendance/open`, srdStaff).expect(200);
+      const t = await token(sessionId);
+
+      await post(`/programs/${p.id}/close`, srdLead).expect(200);
+
+      await checkIn(sessionId, student.token, t).expect(400);
+      await get(`/program-sessions/${sessionId}/attendance/token`, srdStaff).expect(409);
+    });
+
     it('refuses a PENDING participant, closed attendance, and opening too early', async () => {
       const p = await published({ selective: true });
       const sessionId = p.sessions[0]?.id ?? '';
