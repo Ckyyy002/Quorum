@@ -320,6 +320,8 @@ describe('SSD donations (e2e)', () => {
         balance: 250_000,
       });
       expect(report.donations.meta.total).toBe(1);
+      const list = (await get('/donation-drives', other).expect(200)).body as Page<Drive>;
+      expect(list.data[0]).toMatchObject({ collected: 400_000, percent: 40 });
       expect(Object.keys(report.donations.data[0] ?? {})).not.toContain('proof');
       await get(`/disbursements/${(paid.body as { id: string }).id}/proof`, other).expect(200);
     });
