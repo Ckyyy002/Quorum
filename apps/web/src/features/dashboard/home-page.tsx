@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { UpcomingEventsCard } from '@/features/community/upcoming-events-card';
 import { UpcomingCompetitionsCard } from '@/features/competition/upcoming-competitions-card';
 import { UpcomingInternalEventsCard } from '@/features/internal-event/upcoming-internal-events-card';
+import { MerchCard } from '@/features/merch/merch-card';
 import { OpenProgramsCard } from '@/features/program/open-programs-card';
 import { TYPE_LABEL as DOCUMENT_TYPE_LABEL } from '@/features/document/document-api';
 import { DocumentStatusBadge } from '@/features/document/document-section';
@@ -68,6 +69,7 @@ export function HomePage() {
           <OpenProgramsCard />
           <UpcomingInternalEventsCard />
           <UpcomingEventsCard />
+          <MerchCard />
           <MyAspirationsCard />
         </div>
       )}
