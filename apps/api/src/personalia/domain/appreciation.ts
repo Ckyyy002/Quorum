@@ -32,10 +32,11 @@ export interface Winner {
 }
 
 /** Higher score first; equal scores by name, so the order is stable and explainable. */
-const byScore = (a: Candidate, b: Candidate) =>
-  (b.overall ?? 0) - (a.overall ?? 0) || a.name.localeCompare(b.name);
+type Scored = Candidate & { overall: number };
 
-const top = (category: AppreciationCategory, people: Candidate[], n: number): Winner[] =>
+const byScore = (a: Scored, b: Scored) => b.overall - a.overall || a.name.localeCompare(b.name);
+
+const top = (category: AppreciationCategory, people: Scored[], n: number): Winner[] =>
   people
     .sort(byScore)
     .slice(0, n)
@@ -43,7 +44,7 @@ const top = (category: AppreciationCategory, people: Candidate[], n: number): Wi
       category,
       membershipId: c.membershipId,
       rank: i + 1,
-      overall: c.overall ?? 0,
+      overall: c.overall,
     }));
 
 /**
@@ -51,8 +52,8 @@ const top = (category: AppreciationCategory, people: Candidate[], n: number): Wi
  * Kawakabiro, Kepala Departemen and Sekretaris Departemen. Only people with a scored report are ranked.
  */
 export function rankAppreciation(candidates: readonly Candidate[]): Winner[] {
-  const scored = candidates.filter((c) => c.overall !== null);
-  const staffByDepartment = new Map<string, Candidate[]>();
+  const scored = candidates.filter((c): c is Scored => c.overall !== null);
+  const staffByDepartment = new Map<string, Scored[]>();
   for (const c of scored) {
     if (c.roleGroup !== 'STAFF' || !c.departmentId) continue;
     staffByDepartment.set(c.departmentId, [...(staffByDepartment.get(c.departmentId) ?? []), c]);

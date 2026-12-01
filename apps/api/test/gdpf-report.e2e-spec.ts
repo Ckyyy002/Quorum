@@ -130,6 +130,23 @@ describe('Personalia GDPF reports (e2e)', () => {
       },
     });
 
+    const peer = await prisma.raterAssignment.create({
+      data: {
+        assessmentId,
+        raterMembershipId: iaStaff.membershipId,
+        rateeMembershipId: staff.membershipId,
+        relation: 'PEER',
+      },
+    });
+    await prisma.rating.create({
+      data: {
+        assignmentId: peer.id,
+        indicatorId: subjectiveId,
+        score: 4,
+        comment: 'Aktif di rapat.',
+      },
+    });
+
     // Two meetings before the assessment opened (one attended) and one after it (ignored).
     const meeting = async (startsAt: Date, present: boolean) => {
       const m = await prisma.meeting.create({
@@ -336,9 +353,13 @@ describe('Personalia GDPF reports (e2e)', () => {
         overall: number;
       }[];
       expect(mine).toHaveLength(1);
-      expect(mine[0]).toMatchObject({ comments: ['Sigap membantu.'], overall: 4 });
+      expect(mine[0]).toMatchObject({
+        comments: ['Aktif di rapat.', 'Sigap membantu.'],
+        overall: 4,
+      });
       expect(mine[0]?.oneOnOnes).toHaveLength(1);
       expect(JSON.stringify(mine)).not.toContain(kadepSrd.membershipId);
+      expect(JSON.stringify(mine)).not.toContain(iaStaff.membershipId);
       for (let i = 0; i < 50 && sent.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
       expect(sent[0]?.subject).toContain('GDPF Ganjil');
       expect((await get('/me/gdpf-reports', iaStaff).expect(200)).body).toEqual([]);
