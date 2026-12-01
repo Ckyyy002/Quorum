@@ -99,4 +99,35 @@ export class ReportController {
   ) {
     return this.reports.list(user.userId, id, query);
   }
+
+  /** US-24.7: my published reports with anonymous comments and my 1-on-1 notes. */
+  @Get('me/gdpf-reports')
+  @CheckPolicy('gdpf:rate')
+  myReports(@CurrentUser() user: AuthUser) {
+    return this.reports.myReports(user.userId);
+  }
+
+  /** US-24.8: the ranking before Personalia confirms it. */
+  @Get('assessments/:id/appreciation')
+  @CheckPolicy('gdpf:manage')
+  @ApiNotFoundResponse({ description: 'Unknown assessment.' })
+  ranking(@Param('id', ParseUUIDPipe) id: string) {
+    return this.reports.ranking(id);
+  }
+
+  @Post('assessments/:id/appreciation/confirm')
+  @HttpCode(HttpStatus.OK)
+  @CheckPolicy('gdpf:manage')
+  @ApiNotFoundResponse({ description: 'Unknown assessment.' })
+  @ApiConflictResponse({ description: 'No published report to rank.' })
+  confirm(@Param('id', ParseUUIDPipe) id: string) {
+    return this.reports.confirm(id);
+  }
+
+  /** US-24.8: the winners shown on every functionary's home page. */
+  @Get('appreciation/latest')
+  @CheckPolicy('gdpf:rate')
+  latest() {
+    return this.reports.latestAppreciation();
+  }
 }

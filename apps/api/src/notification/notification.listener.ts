@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AspirationResponded } from '../aspiration/aspiration.events';
 import { DesignStatusChanged, PublicationPosted } from '../design/design.events';
-import { AssessmentCreated } from '../personalia/gdpf.events';
+import { AssessmentCreated, ReportPublished } from '../personalia/gdpf.events';
 import { DonationDecided } from '../donation/donation.events';
 import { ProgramRegistered, ProgramRegistrationDecided } from '../program/program.events';
 import { RelationRequestUpdated } from '../relations/relations.events';
@@ -162,6 +162,19 @@ export class NotificationListener {
         this.safely(AssessmentCreated.event, () =>
           this.notify([r], 'assessmentCreated', { ...common, count: r.count }, '/penilaian'),
         ),
+      ),
+    );
+  }
+
+  /** US-24.7: the person hears their semester report is out. */
+  @OnEvent(ReportPublished.event)
+  onReportPublished(e: ReportPublished) {
+    return this.safely(ReportPublished.event, () =>
+      this.notify(
+        [e.person],
+        'reportPublished',
+        { assessmentName: e.assessmentName },
+        '/laporanku',
       ),
     );
   }

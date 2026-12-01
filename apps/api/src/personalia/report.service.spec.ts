@@ -1,3 +1,4 @@
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { PolicyService } from '../policy/policy.service';
 import type { ReportRepository } from './report.repository';
 import { ReportService } from './report.service';
@@ -17,6 +18,7 @@ describe('ReportService.list', () => {
     const service = new ReportService(
       repo as unknown as ReportRepository,
       policy as unknown as PolicyService,
+      {} as EventEmitter2,
     );
 
     // Act
