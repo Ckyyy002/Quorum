@@ -7,6 +7,10 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: {
     // Same-origin in dev: the httpOnly refresh cookie works without CORS.
-    proxy: { '/api': 'http://localhost:3000' },
+    proxy: {
+      '/api': 'http://localhost:3000',
+      // US-11: the live task board (Socket.IO upgrades to a WebSocket through the same proxy).
+      '/socket.io': { target: 'http://localhost:3000', ws: true },
+    },
   },
 });
