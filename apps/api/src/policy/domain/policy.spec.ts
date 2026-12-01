@@ -565,3 +565,17 @@ describe('merch (US-19)', () => {
     expect(can(member('KEPALA_DEPARTEMEN', { departmentCode: 'RT' }), 'merch:deposit')).toBe(false);
   });
 });
+
+describe('internal events (US-20)', () => {
+  it('lets IA functionaries manage and only the Kadep/Sekdep IA publish', () => {
+    expect(can(member('STAFF', { departmentCode: 'IA' }), 'internal-event:manage')).toBe(true);
+    expect(can(member('STAFF', { departmentCode: 'IA' }), 'internal-event:publish')).toBe(false);
+    expect(
+      can(member('KEPALA_DEPARTEMEN', { departmentCode: 'IA' }), 'internal-event:publish'),
+    ).toBe(true);
+    expect(
+      can(member('KEPALA_DEPARTEMEN', { departmentCode: 'SW' }), 'internal-event:manage'),
+    ).toBe(false);
+    expect(can({ ...guest, verifiedStudent: true }, 'internal-event:view')).toBe(true);
+  });
+});

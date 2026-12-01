@@ -54,7 +54,8 @@ one position per user per period, attached to the right unit level.
 | StockMovement (built, US-19) | variantId, delta (+/-), reason (StockReason), note?, saleId?, createdById; append-only |
 | Sale (built, US-19) | variantId, quantity, unitPrice and unitCost copied at sale time, method (PaymentMethod), buyerName?, soldAt, cancelledAt?, cancelledById?, createdById |
 | ProfitDeposit (built, US-19) | depositedOn (00:00 WIB), amount, note?, proofFileId (unique, kind DEPOSIT_PROOF, required), createdById |
-| InternalEvent, EventRegistration | IA events and registrations |
+| InternalEvent (built, US-20) | name, description, startsAt, endsAt, place, audience (EventAudience), quota? (null = no limit), registrationDeadline (≤ startsAt), posterFileId? (unique, kind POSTER), status (DRAFT/PUBLISHED), publishedAt?, attendanceOpen, qrSecret (new per opening), createdById, updatedById |
+| EventRegistration (built, US-20) | eventId, userId (unique together), attendedAt?, createdAt; cancelling deletes the row |
 | Partner, Alumnus, Collaboration, RelationRequest | EA relations (contact fields restricted) |
 | DonationDrive, Donation, Disbursement | SSD donations and disbursements |
 | DesignRequest, PublishRequest, MediaAsset | CMI requests, social-media schedule, documentation |
@@ -76,6 +77,7 @@ one position per user per period, attached to the right unit level.
 - `AspirationCategory`: AKADEMIK, PERKULIAHAN, FASILITAS, ADMINISTRASI, LAINNYA. `AspirationStatus`: RECEIVED → IN_PROGRESS → (FORWARDED →) RESOLVED; REJECTED from RECEIVED or IN_PROGRESS; RESOLVED/REJECTED final (`canMove`).
 - `CompetitionCategory`: CP, CTF, UIUX, DATA, BUSINESS_PLAN, KARYA_TULIS, LAINNYA. `CompetitionLevel`: NASIONAL, INTERNASIONAL.
 - `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
+- `EventAudience`: FUNGSIONARIS, FUNGSIONARIS_DAN_MAHASISWA. `InternalEventStatus`: DRAFT, PUBLISHED.
 - `StockReason`: INITIAL, RESTOCK, SALE, SALE_CANCELLED. `PaymentMethod`: TUNAI, TRANSFER.
 
 ## Invariants
@@ -132,3 +134,4 @@ its `?q=` is plain ILIKE without a trigram index (`shortcut:` comment in the rep
 Competition(`registrationDeadline`) for the default order, (`category`, `level`) for the filters.
 Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and day filter, (`endsAt`) for upcoming/past. StockMovement(`variantId`, `createdAt`) for the log; Sale(`soldAt`) and
 ProfitDeposit(`depositedOn`) for the report range.
+InternalEvent(`status`, `endsAt`) for the upcoming/past lists; EventRegistration(`userId`).

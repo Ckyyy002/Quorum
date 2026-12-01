@@ -5,6 +5,7 @@ import { MyAspirationsCard } from '@/features/aspiration/my-aspirations-card';
 import { useAuth } from '@/features/auth/auth-context';
 import { UpcomingEventsCard } from '@/features/community/upcoming-events-card';
 import { UpcomingCompetitionsCard } from '@/features/competition/upcoming-competitions-card';
+import { UpcomingInternalEventsCard } from '@/features/internal-event/upcoming-internal-events-card';
 import { TYPE_LABEL as DOCUMENT_TYPE_LABEL } from '@/features/document/document-api';
 import { DocumentStatusBadge } from '@/features/document/document-section';
 import { MEETING_TYPE_LABEL } from '@/features/meeting/meeting-api';
@@ -61,8 +62,9 @@ export function HomePage() {
       {m && <Inbox />}
       {!m && !user.isAdmin && <VerificationCard verified={user.isMahasiswaTc} />}
       {!m && user.isMahasiswaTc && (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           <UpcomingCompetitionsCard />
+          <UpcomingInternalEventsCard />
           <UpcomingEventsCard />
           <MyAspirationsCard />
         </div>

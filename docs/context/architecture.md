@@ -138,6 +138,12 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/sales?from&to&productId&page` — `merch:report`; `POST /api/v1/sales/:id/cancel` — EDD — restores stock once (409 again)
 - `GET /api/v1/merch/report?from&to` — `merch:report` — US-19.4 `{products[{revenue, cost, profit}], totals, deposited}` for WIB days, cancelled sales excluded (`salesReport`)
 - `POST /api/v1/profit-deposits` — Kadep/Sekdep EDD (`merch:deposit`) — multipart `{depositedOn, amount, note?}` + required `file` proof (≤ 10 MB); `GET /api/v1/profit-deposits`, `GET …/:id/proof` — `merch:report`
+- `POST /api/v1/internal-events`, `PATCH …/:id` — IA functionaries (`internal-event:manage`) — US-20.1, multipart + optional poster; 400 bad schedule (end ≤ start, deadline after start, already over); 409 quota below those registered
+- `POST /api/v1/internal-events/:id/publish` — Kadep/Sekdep IA (`internal-event:publish`) — 409 published already
+- `GET /api/v1/internal-events?past&q&page`, `GET …/:id`, `GET …/:id/poster` — Mahasiswa TC + Admin (`internal-event:view`); drafts only for IA (404 otherwise); detail adds `inAudience` and `myRegistration`
+- `POST /api/v1/internal-events/:id/registrations` — `internal-event:view` — US-20.2 register myself; 403 outside the audience, 409 closed / full / registered already (checked under `SELECT … FOR UPDATE` on the event row); `DELETE …/:id/registrations/me` — cancel until the deadline (409 after, 404 not registered)
+- `GET …/:id/registrations`, `POST …/:id/attendance/open|close`, `GET …/:id/attendance/token`, `GET …/:id/attendance/recap` — IA — US-20.3, open from 30 min before the start for a published event; tokens are the meeting HMAC tokens (`meeting/domain/attendance-rules`)
+- `POST /api/v1/internal-events/:id/check-in` — `internal-event:view` — `{token}`; 400 closed / invalid / expired, 403 not registered, 409 checked in already
 - `GET /api/v1/periods` — any member — list; `POST` (optional `copyFromPeriodId`: copies kesekjenan → departments → biros, no members or proker, in one transaction, 404 unknown source; US-2.5), `PATCH /:id`, `DELETE /:id` (409 when in use), `POST /:id/activate` — Admin
 - `GET /api/v1/periods/:id/structure` — any member — kesekjenan → departments → biros
 - `POST /api/v1/periods/:id/kesekjenan`, `PATCH|DELETE /kesekjenan/:id` — Admin — 409 on duplicate code or when in use
@@ -209,7 +215,7 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
 - The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
   department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
-  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`); helpers `usesServices` and `worksIn`). Services that change what they return by role call
+  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`), `internal-event:*` = `IA` (Kadep/Sekdep only for `internal-event:publish`); helpers `usesServices` and `worksIn`). Services that change what they return by role call
   `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the
