@@ -75,7 +75,10 @@ one position per user per period, attached to the right unit level.
 | Assessment (built, US-24.2) | periodId, name (unique), opensAt (00:00 WIB), closesAt (exclusive, CHECK > opensAt); status derived: UPCOMING / OPEN / CLOSED |
 | RaterAssignment (built, US-24.2) | assessmentId, raterMembershipId, rateeMembershipId (CHECK not equal, unique triple), relation (RaterRelation) |
 | Rating (built, US-24.3) | assignmentId, indicatorId (unique pair), score 1–5 (CHECK), comment? |
-| ObjectiveScore, OneOnOne, SemesterReport, Appreciation | Personalia GDPF, US-24.4–24.8 (next PRs) |
+| ObjectiveScore (built, US-24.4) | assessmentId, membershipId, indicatorId (OBJECTIVE, unique triple), score 1–5 (CHECK), note? |
+| OneOnOne (built, US-24.5) | assessmentId, membershipId, picMembershipId (the Personalia member who recorded it), heldOn (WIB day, not future), summary, followUp?; read by Personalia and the person only |
+| SemesterReport (built, US-24.6) | assessmentId, membershipId (unique pair), scores Json `{ aspects: [{ aspect, score, subValues: [{ id, name, score }] }], overall }`, overall?, publishedAt; republishing replaces it; no single rater's score is stored |
+| Appreciation | Personalia GDPF, US-24.8 (next PR) |
 | Attendance (generalised) | attendance against an attendable: meeting, program session or internal event |
 
 ## Enums
