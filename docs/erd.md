@@ -429,6 +429,61 @@ erDiagram
   DateTime attendedAt "nullable"
   DateTime createdAt
 }
+"Partner" {
+  String id PK
+  String name UK
+  PartnerKind kind
+  String contactPerson
+  String notes "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"Alumnus" {
+  String id PK
+  String name
+  Int batchYear
+  String company "nullable"
+  String position "nullable"
+  String field "nullable"
+  Boolean consentToContact
+  String contact "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"Collaboration" {
+  String id PK
+  String title
+  CollaborationKind kind
+  CollaborationStatus status
+  String partnerId FK "nullable"
+  String alumnusId FK "nullable"
+  String prokerId FK "nullable"
+  Int value "nullable"
+  DateTime endDate "nullable"
+  String mouFileId FK,UK "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"RelationRequest" {
+  String id PK
+  String prokerId FK
+  CollaborationKind need
+  String description
+  DateTime deadline
+  RelationRequestStatus status
+  String response "nullable"
+  String collaborationId FK "nullable"
+  String requesterId FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -523,6 +578,20 @@ erDiagram
 "InternalEvent" }o--|| "User" : updatedBy
 "EventRegistration" }o--|| "InternalEvent" : event
 "EventRegistration" }o--|| "User" : user
+"Partner" }o--|| "User" : createdBy
+"Partner" }o--|| "User" : updatedBy
+"Alumnus" }o--|| "User" : createdBy
+"Alumnus" }o--|| "User" : updatedBy
+"Collaboration" }o--o| "Partner" : partner
+"Collaboration" }o--o| "Alumnus" : alumnus
+"Collaboration" }o--o| "Proker" : proker
+"Collaboration" |o--o| "FileAttachment" : mou
+"Collaboration" }o--|| "User" : createdBy
+"Collaboration" }o--|| "User" : updatedBy
+"RelationRequest" }o--|| "Proker" : proker
+"RelationRequest" }o--o| "Collaboration" : collaboration
+"RelationRequest" }o--|| "User" : requester
+"RelationRequest" }o--|| "User" : updatedBy
 ```
 
 ### `User`
@@ -1129,3 +1198,78 @@ Properties as follows:
 - `userId`:
 - `attendedAt`:
 - `createdAt`:
+
+### `Partner`
+
+US-21.1: an organisation Departemen EA keeps in touch with. Contact data is read only by EA and BPH.
+
+Properties as follows:
+
+- `id`:
+- `name`:
+- `kind`:
+- `contactPerson`:
+- `notes`:
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `Alumnus`
+
+US-21.2: an alumnus. `contact` is kept only while `consentToContact` is true.
+
+Properties as follows:
+
+- `id`:
+- `name`:
+- `batchYear`:
+- `company`:
+- `position`:
+- `field`:
+- `consentToContact`:
+- `contact`:
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `Collaboration`
+
+US-21.3: a collaboration with exactly one partner or alumnus. "Ending soon" is derived from endDate, never stored.
+
+Properties as follows:
+
+- `id`:
+- `title`:
+- `kind`:
+- `status`:
+- `partnerId`:
+- `alumnusId`:
+- `prokerId`:
+- `value`: Rupiah; null when the collaboration has no money value.
+- `endDate`: Last day of the agreement, stored as 00:00 WIB (G10).
+- `mouFileId`:
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `RelationRequest`
+
+US-21.4: a department asks EA for a relation (sponsor, speaker, …) for one of its proker.
+
+Properties as follows:
+
+- `id`:
+- `prokerId`:
+- `need`:
+- `description`:
+- `deadline`: Needed by this WIB day, stored as 00:00 WIB (G10).
+- `status`:
+- `response`: EA's note on the latest status change.
+- `collaborationId`:
+- `requesterId`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:

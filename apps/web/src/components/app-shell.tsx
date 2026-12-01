@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   GanttChart,
+  Handshake,
   LayoutDashboard,
   ListTodo,
   LogOut,
@@ -26,6 +27,7 @@ import type { MyMembership } from '@/features/auth/auth-api';
 import { useAuth } from '@/features/auth/auth-context';
 import { POSITION_LABEL, type Position } from '@/features/org/positions';
 import { Avatar } from '@/features/profile/avatar';
+import { seesRelations } from '@/features/relations/relations-api';
 import { cn } from '@/lib/utils';
 
 /** Same groups as the API's `tracker:view` rule (apps/api/src/policy/domain/policy.ts). */
@@ -122,6 +124,7 @@ export function AppShell() {
           {(user.membership || user.isAdmin) && (
             <NavItem to="/arsip" icon={Archive} label="Arsip" />
           )}
+          {seesRelations(user) && <NavItem to="/relasi" icon={Handshake} label="Relasi" />}
         </NavGroup>
         {(user.isMahasiswaTc || user.isAdmin) && (
           <NavGroup title="LAYANAN">

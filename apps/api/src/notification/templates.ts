@@ -69,6 +69,11 @@ const MESSAGES = {
     body: `<p>Departemen SW menanggapi aspirasimu <b>{{title}}</b>: {{headline}}.</p>
 <p>Tanggapan: {{response}}</p>`,
   },
+  relationRequestUpdated: {
+    subject: 'Permintaan relasi {{prokerName}}: {{headline}}',
+    body: `<p>Departemen EA memperbarui permintaan relasi untuk proker <b>{{prokerName}}</b>: {{headline}}.</p>
+{{#if response}}<p>Catatan: {{response}}</p>{{/if}}`,
+  },
   passwordReset: {
     subject: 'Atur ulang password Quorum',
     body: '<p>Ada permintaan untuk mengatur ulang password akun Quorum-mu. Link di bawah berlaku 30 menit dan hanya bisa dipakai sekali.</p><p>Kalau kamu tidak memintanya, abaikan email ini; password-mu tidak berubah.</p>',
