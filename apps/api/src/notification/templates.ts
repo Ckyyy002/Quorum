@@ -69,6 +69,14 @@ const MESSAGES = {
     body: `<p>Departemen SW menanggapi aspirasimu <b>{{title}}</b>: {{headline}}.</p>
 <p>Tanggapan: {{response}}</p>`,
   },
+  programRegistered: {
+    subject: 'Pendaftaran {{programName}}: {{headline}}',
+    body: `<p>Pendaftaranmu di program <b>{{programName}}</b> Departemen SRD {{headline}}.</p>`,
+  },
+  programDecided: {
+    subject: 'Hasil seleksi {{programName}}: {{headline}}',
+    body: `<p>Pendaftaranmu di program <b>{{programName}}</b> {{headline}}.</p>`,
+  },
   relationRequestUpdated: {
     subject: 'Permintaan relasi {{prokerName}}: {{headline}}',
     body: `<p>Departemen EA memperbarui permintaan relasi untuk proker <b>{{prokerName}}</b>: {{headline}}.</p>

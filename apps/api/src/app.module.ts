@@ -1,4 +1,5 @@
 import { AspirationModule } from './aspiration/aspiration.module';
+import { ProgramModule } from './program/program.module';
 import { RelationsModule } from './relations/relations.module';
 import { CommunityModule } from './community/community.module';
 import { CompetitionModule } from './competition/competition.module';
@@ -41,6 +42,7 @@ import { UsersModule } from './users/users.module';
     DashboardModule,
     AspirationModule,
     RelationsModule,
+    ProgramModule,
     CompetitionModule,
     CommunityModule,
     MerchModule,

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AspirationResponded } from '../aspiration/aspiration.events';
+import { ProgramRegistered, ProgramRegistrationDecided } from '../program/program.events';
 import { RelationRequestUpdated } from '../relations/relations.events';
 import { PasswordResetRequested } from '../auth/auth.events';
 import { DocumentStatusChanged } from '../document/document.events';
@@ -45,6 +46,12 @@ const ASPIRATION_STATUS: Record<string, string> = {
   FORWARDED: 'diteruskan ke pihak jurusan',
   RESOLVED: 'selesai ditindaklanjuti',
   REJECTED: 'tidak dapat ditindaklanjuti',
+};
+
+const PROGRAM_HEADLINE: Record<string, string> = {
+  PENDING: 'diterima dan menunggu seleksi',
+  ACCEPTED: 'diterima',
+  REJECTED: 'tidak lolos seleksi',
 };
 
 const REQUEST_HEADLINE: Record<string, string> = {
@@ -99,6 +106,32 @@ export class NotificationListener {
         'aspirationResponded',
         { title: e.title, headline: ASPIRATION_STATUS[e.status], response: e.response },
         `/aspirasi/${e.aspirationId}`,
+      ),
+    );
+  }
+
+  /** US-15.2: confirmation to the person who registered. */
+  @OnEvent(ProgramRegistered.event)
+  onProgramRegistered(e: ProgramRegistered) {
+    return this.safely(ProgramRegistered.event, () =>
+      this.notify(
+        [e.participant],
+        'programRegistered',
+        { programName: e.programName, headline: PROGRAM_HEADLINE[e.status] },
+        `/program/${e.programId}`,
+      ),
+    );
+  }
+
+  /** US-15.3: the selection result of a selective program. */
+  @OnEvent(ProgramRegistrationDecided.event)
+  onProgramDecided(e: ProgramRegistrationDecided) {
+    return this.safely(ProgramRegistrationDecided.event, () =>
+      this.notify(
+        [e.participant],
+        'programDecided',
+        { programName: e.programName, headline: PROGRAM_HEADLINE[e.status] },
+        `/program/${e.programId}`,
       ),
     );
   }
