@@ -229,6 +229,14 @@ enum RaterRelation {
   REPORT
 }
 
+/// US-24.8 appreciation categories (Buku Biru 3.2).
+enum AppreciationCategory {
+  STAFF
+  BIRO_LEAD
+  KEPALA_DEPARTEMEN
+  SEKRETARIS_DEPARTEMEN
+}
+
 enum DriveStatus {
   OPEN
   CLOSED
@@ -558,6 +566,7 @@ model Membership {
   oneOnOnes         OneOnOne[]              @relation("OneOnOnePerson")
   oneOnOnesLed      OneOnOne[]              @relation("OneOnOnePic")
   semesterReports   SemesterReport[]
+  appreciations     Appreciation[]
 
   @@index([periodId])
   @@index([departmentId])
@@ -1615,6 +1624,7 @@ model Assessment {
   objectiveScores ObjectiveScore[]
   oneOnOnes       OneOnOne[]
   reports         SemesterReport[]
+  appreciations   Appreciation[]
 
   @@index([closesAt])
 }
@@ -1703,4 +1713,22 @@ model SemesterReport {
   membership Membership @relation(fields: [membershipId], references: [id])
 
   @@unique([assessmentId, membershipId])
+}
+
+/// US-24.8: a confirmed winner. Confirming again replaces the whole list of the assessment (decided by the user).
+model Appreciation {
+  id           String               @id @default(uuid(7))
+  assessmentId String
+  category     AppreciationCategory
+  membershipId String
+  /// 1-based place inside the category (STAFF: inside the department).
+  rank         Int
+  overall      Float
+  confirmedAt  DateTime             @default(now())
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@unique([assessmentId, category, membershipId])
+  @@index([confirmedAt])
 }
