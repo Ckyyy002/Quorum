@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType, PickType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -128,6 +128,8 @@ export class ListAssignmentsQueryDto extends OmitType(PaginationQueryDto, ['sort
   @IsUUID()
   rateeMembershipId?: string;
 }
+
+export class MemberSearchQueryDto extends PickType(PaginationQueryDto, ['q'] as const) {}
 
 export class RatingItemDto {
   @ApiProperty()

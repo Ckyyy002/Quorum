@@ -75,6 +75,19 @@ export class GdpfRepository {
     });
   }
 
+  /** US-24.2: active members by name, for Personalia's rater picker. */
+  members(q: string | undefined) {
+    return this.prisma.membership.findMany({
+      where: {
+        ...ACTIVE_MEMBER,
+        ...(q && { user: { name: { contains: q, mode: 'insensitive' } } }),
+      },
+      select: PERSON,
+      orderBy: { user: { name: 'asc' } },
+      take: 20,
+    });
+  }
+
   /** Active members flattened for `planRaters`. */
   activeMembers(): Promise<RatedMember[]> {
     return this.prisma.membership

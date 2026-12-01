@@ -143,6 +143,10 @@ export class GdpfService {
     );
   }
 
+  members(q: string | undefined) {
+    return this.gdpf.members(q);
+  }
+
   /** US-24.2: Personalia adds a rater. 400 self or not an active member; 409 closed or already assigned. */
   async addAssignment(assessmentId: string, dto: CreateAssignmentDto) {
     const assessment = await this.gdpf.findAssessment(assessmentId);

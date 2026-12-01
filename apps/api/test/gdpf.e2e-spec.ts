@@ -290,6 +290,20 @@ describe('Personalia GDPF assessment (e2e)', () => {
       await send('delete', `/assessment-assignments/${UNKNOWN}`, asisten).expect(404);
     });
 
+    it('finds active members by name for the rater picker, for Personalia only', async () => {
+      const name = (
+        await prisma.membership.findUniqueOrThrow({
+          where: { id: kabiro.membershipId },
+          select: { user: { select: { name: true } } },
+        })
+      ).user.name;
+
+      const res = await get(`/gdpf/members?q=${encodeURIComponent(name)}`, asisten).expect(200);
+
+      expect((res.body as { id: string }[]).map((m) => m.id)).toEqual([kabiro.membershipId]);
+      await get('/gdpf/members', staff1).expect(403);
+    });
+
     it('refuses a self-rating or an unknown member with 400 and an unknown assessment with 404', async () => {
       const a = await open();
       const body = (rater: string, ratee: string) => ({

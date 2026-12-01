@@ -29,6 +29,7 @@ import {
   CreateIndicatorDto,
   CreateSubValueDto,
   ListAssignmentsQueryDto,
+  MemberSearchQueryDto,
   SaveRatingsDto,
   UpdateIndicatorDto,
   UpdateSubValueDto,
@@ -104,6 +105,13 @@ export class GdpfController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.gdpf.assignments(user.userId, id, query);
+  }
+
+  /** Up to 20 active members whose name matches `q`, for the rater picker. */
+  @Get('gdpf/members')
+  @CheckPolicy('gdpf:manage')
+  members(@Query() query: MemberSearchQueryDto) {
+    return this.gdpf.members(query.q);
   }
 
   @Post('assessments/:id/assignments')
