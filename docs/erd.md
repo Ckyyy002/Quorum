@@ -570,6 +570,24 @@ erDiagram
   String createdById FK
   DateTime createdAt
 }
+"DesignRequest" {
+  String id PK
+  String prokerId FK
+  DesignKind kind
+  String brief
+  String size
+  DateTime deadline
+  DesignStatus status
+  Int revisions
+  String note "nullable"
+  String briefFileId FK,UK "nullable"
+  String resultFileId FK,UK "nullable"
+  String resultLink "nullable"
+  String designerMembershipId FK "nullable"
+  String requesterId FK
+  DateTime createdAt
+  DateTime updatedAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -695,6 +713,11 @@ erDiagram
 "Disbursement" }o--|| "DonationDrive" : drive
 "Disbursement" }o--|| "User" : createdBy
 "Disbursement" |o--|| "FileAttachment" : proof
+"DesignRequest" }o--|| "Proker" : proker
+"DesignRequest" }o--o| "Membership" : designer
+"DesignRequest" }o--|| "User" : requester
+"DesignRequest" |o--o| "FileAttachment" : briefFile
+"DesignRequest" |o--o| "FileAttachment" : resultFile
 ```
 
 ### `User`
@@ -1497,3 +1520,26 @@ Properties as follows:
 - `proofFileId`:
 - `createdById`:
 - `createdAt`:
+
+### `DesignRequest`
+
+US-23.1, 23.2: a proker asks Biro Creative Design (CMI) for a design.
+
+Properties as follows:
+
+- `id`:
+- `prokerId`:
+- `kind`:
+- `brief`:
+- `size`: Free text, e.g. "1080×1350 PNG" or "60 s 9:16 MP4".
+- `deadline`: Needed by this WIB day (00:00 WIB), at least 3 days after the request.
+- `status`:
+- `revisions`: Revisions asked so far; at most 2.
+- `note`: Why CMI rejected, or what the requester wants changed (latest).
+- `briefFileId`:
+- `resultFileId`:
+- `resultLink`: For a video or a large file: where the result lives.
+- `designerMembershipId`:
+- `requesterId`:
+- `createdAt`:
+- `updatedAt`:

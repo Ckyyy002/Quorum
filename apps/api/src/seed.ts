@@ -69,6 +69,14 @@ async function seedKabinet(org: OrgService): Promise<void> {
       });
     }
   }
+  // US-23: CMI's design and social-media work is assigned by biro code.
+  const cmi = (await org.structure(period.id)).kesekjenan
+    .flatMap((k) => k.departments)
+    .find((d) => d.code === 'CMI');
+  if (cmi) {
+    await org.createBiro(cmi.id, { code: 'CREATIVE_DESIGN', name: 'Biro Creative Design' });
+    await org.createBiro(cmi.id, { code: 'SOSIAL_MEDIA', name: 'Biro Sosial Media' });
+  }
   await org.createDepartment({
     kesekjenanId: idOf('PERSONALIA'),
     code: 'PERSONALIA',

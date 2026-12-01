@@ -28,6 +28,8 @@ export interface ActorMembership {
   /** The department's code (e.g. SW), for the department services of EP-15 … EP-24. */
   departmentCode?: string | null;
   biroId: string | null;
+  /** The biro's code (e.g. CREATIVE_DESIGN), for biro-level services such as US-23. */
+  biroCode?: string | null;
   coversKesekjenanId: string | null;
 }
 
