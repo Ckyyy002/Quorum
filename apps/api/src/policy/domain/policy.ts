@@ -11,6 +11,7 @@ import { SSD_DEPARTMENT_CODE } from '../../donation/domain/donation';
 import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
 import { SRD_DEPARTMENT_CODE } from '../../program/domain/program';
 import { EA_DEPARTMENT_CODE } from '../../relations/domain/relations';
+import { PERSONALIA_CODE } from '../../personalia/domain/gdpf';
 import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
 
@@ -36,6 +37,8 @@ export interface ActorMembership {
   /** The biro's code (e.g. CREATIVE_DESIGN), for biro-level services such as US-23. */
   biroCode?: string | null;
   coversKesekjenanId: string | null;
+  /** Sekjen Bidang only: codes of the special biros of their kesekjenan, which they lead (e.g. PERSONALIA). */
+  ledSpecialBiroCodes?: string[];
 }
 
 /** The resource an action targets, reduced to the ids the rules compare. */
@@ -353,6 +356,15 @@ const RULES = {
     worksIn(actor, CMI_DEPARTMENT_CODE) ||
     BPH_GROUPS.includes(actor.membership?.roleGroup ?? '') ||
     (!!actor.membership && actor.membership.departmentId === scope.departmentId),
+
+  /** US-24.1–24.2: Biro Personalia (its Asisten Biro and its Sekjen Bidang) runs the GDPF assessment. */
+  'gdpf:manage': (actor: Actor) =>
+    worksIn(actor, PERSONALIA_CODE) ||
+    (actor.membership?.roleGroup === 'SEKJEN_BIDANG' &&
+      (actor.membership.ledSpecialBiroCodes ?? []).includes(PERSONALIA_CODE)),
+
+  /** US-24.3: every functionary of the active period reads the indicators and fills the ratings assigned to them. */
+  'gdpf:rate': (actor: Actor) => !!actor.membership,
 
   /** US-22.2, 22.5: Mahasiswa TC (and functionaries) donate and read the transparency report. */
   'donation:view': usesServices,
