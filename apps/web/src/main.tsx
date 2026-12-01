@@ -16,6 +16,7 @@ import { MerchPage } from '@/features/merch/merch-page';
 import { MerchReportPage } from '@/features/merch/merch-report-page';
 import { ProductPage } from '@/features/merch/product-page';
 import { CompetitionsPage } from '@/features/competition/competitions-page';
+import { RelationsPage } from '@/features/relations/relations-page';
 import { HomePage } from '@/features/dashboard/home-page';
 import { AuthProvider } from '@/features/auth/auth-provider';
 import { LoginPage } from '@/features/auth/login-page';
@@ -79,6 +80,7 @@ const router = createBrowserRouter([
           { path: '/profil', element: <ProfilePage /> },
           { path: '/aspirasi', element: <AspirationsPage /> },
           { path: '/aspirasi/:id', element: <AspirationPage /> },
+          { path: '/relasi', element: <RelationsPage /> },
           { path: '/lomba', element: <CompetitionsPage /> },
           { path: '/lomba/:id', element: <CompetitionPage /> },
           { path: '/komunitas', element: <CommunitiesPage /> },

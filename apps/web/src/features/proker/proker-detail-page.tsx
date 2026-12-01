@@ -12,6 +12,7 @@ import { DocumentSection } from '@/features/document/document-section';
 import { TaskBoard } from '@/features/task/task-board';
 import { ChecklistSection } from './checklist-section';
 import { ClashWarning } from './clash-warning';
+import { ProkerRequestsSection } from '@/features/relations/proker-requests-section';
 import { EvaluationSection } from './evaluation-section';
 import { CommitteeSection } from './committee-section';
 import { dayInput, formatDay, formatRupiah, TYPE_LABEL } from './labels';
@@ -74,6 +75,7 @@ export function ProkerDetailPage() {
       <ChecklistSection proker={p} canTick={rights.tick} />
       <DocumentSection proker={p} canDraft={rights.status} />
       <EvaluationSection proker={p} canEdit={rights.evaluate} />
+      <ProkerRequestsSection proker={p} me={state.user} canFile={rights.manage} />
       <TaskBoard proker={p} canManage={rights.tasks} myMembershipId={state.user.membership?.id} />
       <CommitteeSection proker={p} canEdit={rights.committee} />
     </section>
