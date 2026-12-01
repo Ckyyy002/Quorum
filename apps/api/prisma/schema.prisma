@@ -554,6 +554,10 @@ model Membership {
   designsAssigned   DesignRequest[]         @relation("DesignDesigner")
   ratingsGiven      RaterAssignment[]       @relation("Rater")
   ratingsReceived   RaterAssignment[]       @relation("Ratee")
+  objectiveScores   ObjectiveScore[]
+  oneOnOnes         OneOnOne[]              @relation("OneOnOnePerson")
+  oneOnOnesLed      OneOnOne[]              @relation("OneOnOnePic")
+  semesterReports   SemesterReport[]
 
   @@index([periodId])
   @@index([departmentId])
@@ -1589,8 +1593,9 @@ model GdpfIndicator {
   active     Boolean       @default(true)
   createdAt  DateTime      @default(now())
 
-  subValue GdpfSubValue @relation(fields: [subValueId], references: [id])
-  ratings  Rating[]
+  subValue        GdpfSubValue     @relation(fields: [subValueId], references: [id])
+  ratings         Rating[]
+  objectiveScores ObjectiveScore[]
 
   @@index([subValueId])
 }
@@ -1605,8 +1610,11 @@ model Assessment {
   closesAt  DateTime
   createdAt DateTime @default(now())
 
-  period      Period            @relation(fields: [periodId], references: [id])
-  assignments RaterAssignment[]
+  period          Period            @relation(fields: [periodId], references: [id])
+  assignments     RaterAssignment[]
+  objectiveScores ObjectiveScore[]
+  oneOnOnes       OneOnOne[]
+  reports         SemesterReport[]
 
   @@index([closesAt])
 }
@@ -1643,4 +1651,56 @@ model Rating {
   indicator  GdpfIndicator   @relation(fields: [indicatorId], references: [id])
 
   @@unique([assignmentId, indicatorId])
+}
+
+/// US-24.4: Personalia's 1–5 score (CHECK) of one objective indicator for one person, backed by Quorum data.
+model ObjectiveScore {
+  id           String   @id @default(uuid(7))
+  assessmentId String
+  membershipId String
+  indicatorId  String
+  score        Int
+  note         String?
+  updatedAt    DateTime @updatedAt
+
+  assessment Assessment    @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  membership Membership    @relation(fields: [membershipId], references: [id])
+  indicator  GdpfIndicator @relation(fields: [indicatorId], references: [id])
+
+  @@unique([assessmentId, membershipId, indicatorId])
+}
+
+/// US-24.5: a 1-on-1 between Personalia and a functionary; read only by Personalia and that person.
+model OneOnOne {
+  id              String   @id @default(uuid(7))
+  assessmentId    String
+  membershipId    String
+  /// The Personalia member who held it.
+  picMembershipId String
+  heldOn          DateTime
+  summary         String
+  followUp        String?
+  createdAt       DateTime @default(now())
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  membership Membership @relation("OneOnOnePerson", fields: [membershipId], references: [id])
+  pic        Membership @relation("OneOnOnePic", fields: [picMembershipId], references: [id])
+
+  @@index([assessmentId, membershipId])
+}
+
+/// US-24.6: a published semester report. `scores` is computed server-side and never holds a single rater's score.
+model SemesterReport {
+  id           String   @id @default(uuid(7))
+  assessmentId String
+  membershipId String
+  /// { aspects: [{ aspect, score, subValues: [{ id, name, score }] }], overall }
+  scores       Json
+  overall      Float?
+  publishedAt  DateTime @default(now())
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@unique([assessmentId, membershipId])
 }

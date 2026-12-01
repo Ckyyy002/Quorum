@@ -654,6 +654,33 @@ erDiagram
   String comment "nullable"
   DateTime updatedAt
 }
+"ObjectiveScore" {
+  String id PK
+  String assessmentId FK
+  String membershipId FK
+  String indicatorId FK
+  Int score
+  String note "nullable"
+  DateTime updatedAt
+}
+"OneOnOne" {
+  String id PK
+  String assessmentId FK
+  String membershipId FK
+  String picMembershipId FK
+  DateTime heldOn
+  String summary
+  String followUp "nullable"
+  DateTime createdAt
+}
+"SemesterReport" {
+  String id PK
+  String assessmentId FK
+  String membershipId FK
+  Json scores
+  Float overall "nullable"
+  DateTime publishedAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -797,6 +824,14 @@ erDiagram
 "RaterAssignment" }o--|| "Membership" : ratee
 "Rating" }o--|| "RaterAssignment" : assignment
 "Rating" }o--|| "GdpfIndicator" : indicator
+"ObjectiveScore" }o--|| "Assessment" : assessment
+"ObjectiveScore" }o--|| "Membership" : membership
+"ObjectiveScore" }o--|| "GdpfIndicator" : indicator
+"OneOnOne" }o--|| "Assessment" : assessment
+"OneOnOne" }o--|| "Membership" : membership
+"OneOnOne" }o--|| "Membership" : pic
+"SemesterReport" }o--|| "Assessment" : assessment
+"SemesterReport" }o--|| "Membership" : membership
 ```
 
 ### `User`
@@ -1724,3 +1759,45 @@ Properties as follows:
 - `score`:
 - `comment`:
 - `updatedAt`:
+
+### `ObjectiveScore`
+
+US-24.4: Personalia's 1–5 score (CHECK) of one objective indicator for one person, backed by Quorum data.
+
+Properties as follows:
+
+- `id`:
+- `assessmentId`:
+- `membershipId`:
+- `indicatorId`:
+- `score`:
+- `note`:
+- `updatedAt`:
+
+### `OneOnOne`
+
+US-24.5: a 1-on-1 between Personalia and a functionary; read only by Personalia and that person.
+
+Properties as follows:
+
+- `id`:
+- `assessmentId`:
+- `membershipId`:
+- `picMembershipId`: The Personalia member who held it.
+- `heldOn`:
+- `summary`:
+- `followUp`:
+- `createdAt`:
+
+### `SemesterReport`
+
+US-24.6: a published semester report. `scores` is computed server-side and never holds a single rater's score.
+
+Properties as follows:
+
+- `id`:
+- `assessmentId`:
+- `membershipId`:
+- `scores`: { aspects: [{ aspect, score, subValues: [{ id, name, score }] }], overall }
+- `overall`:
+- `publishedAt`:
