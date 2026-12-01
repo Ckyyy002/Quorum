@@ -103,6 +103,8 @@ export const useProgram = (id: string) =>
   useQuery({
     queryKey: ['program', 'detail', id],
     queryFn: async () => (await api.get<Program>(`/programs/${id}`)).data,
+    // Seats taken and per-session check-ins change while SRD has the page open during a session.
+    refetchInterval: 15_000,
   });
 
 /** US-15.4: only for someone registered; the API answers 404 otherwise. */
