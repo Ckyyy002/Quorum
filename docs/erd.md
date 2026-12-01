@@ -681,6 +681,15 @@ erDiagram
   Float overall "nullable"
   DateTime publishedAt
 }
+"Appreciation" {
+  String id PK
+  String assessmentId FK
+  AppreciationCategory category
+  String membershipId FK
+  Int rank
+  Float overall
+  DateTime confirmedAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -832,6 +841,8 @@ erDiagram
 "OneOnOne" }o--|| "Membership" : pic
 "SemesterReport" }o--|| "Assessment" : assessment
 "SemesterReport" }o--|| "Membership" : membership
+"Appreciation" }o--|| "Assessment" : assessment
+"Appreciation" }o--|| "Membership" : membership
 ```
 
 ### `User`
@@ -1801,3 +1812,17 @@ Properties as follows:
 - `scores`: { aspects: [{ aspect, score, subValues: [{ id, name, score }] }], overall }
 - `overall`:
 - `publishedAt`:
+
+### `Appreciation`
+
+US-24.8: a confirmed winner. Confirming again replaces the whole list of the assessment (decided by the user).
+
+Properties as follows:
+
+- `id`:
+- `assessmentId`:
+- `category`:
+- `membershipId`:
+- `rank`: 1-based place inside the category (STAFF: inside the department).
+- `overall`:
+- `confirmedAt`:

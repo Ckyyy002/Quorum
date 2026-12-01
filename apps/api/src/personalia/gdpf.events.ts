@@ -10,3 +10,12 @@ export class AssessmentCreated {
     readonly raters: (Person & { count: number })[],
   ) {}
 }
+
+/** US-24.7: a semester report was published (or republished); the person is emailed a link to it. */
+export class ReportPublished {
+  static readonly event = 'report.published';
+  constructor(
+    readonly assessmentName: string,
+    readonly person: Person,
+  ) {}
+}

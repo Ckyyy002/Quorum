@@ -80,6 +80,7 @@ A failure is logged, never thrown: the request already succeeded.
 | `design.status-changed` | the requester when Creative Design moves it; the designer when the requester approves or asks for a revision |
 | `publication.posted` | the requester, with the post link (links to the design page) |
 | `assessment.created` | every planned rater, with how many people they rate and the window |
+| `report.published` | the person whose semester report was (re)published, linking to `/laporanku` |
 | `donation.decided` | the donor, anonymous ones too (verified / rejected with the reason) |
 | `program.registered` | the person who registered (confirmation; "menunggu seleksi" on a selective program) |
 | `program.registration-decided` | the participant (accepted / rejected) |
@@ -166,6 +167,8 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `GET /api/v1/me/assessment-assignments` — the people I rate in assessments not closed, with my answers; `PUT /api/v1/assessment-assignments/:id/ratings` `{ratings[]}` — the assigned rater only (403), while OPEN (409), every active 360 indicator exactly once (400); replaces earlier answers in one transaction
 - `GET /api/v1/assessments/:id/people/:membershipId` — Personalia — US-24.4 supporting data from the period start until the assessment opened (meeting attendance via `attendanceByKey`, tasks on time `taskPunctuality`, late checklist items as PIC and late document steps as author `lateCount`), objective scores, 1-on-1s, report; 404 outside the period. `PUT …/objective-scores` `{scores[]}` (400 not an active OBJECTIVE indicator or repeated; upserts). `POST …/one-on-ones` (400 future day). `POST …/report` (200; 409 without a 1-on-1; computes `reportScores` and upserts)
 - `GET /api/v1/me/one-on-ones` — my own 1-on-1 notes. `GET /api/v1/assessments/:id/reports?page` — `gdpf:reports`: Personalia all, a Kadep/Sekdep their department; `GET /api/v1/assessments` is also open to `gdpf:reports`
+- `GET /api/v1/me/gdpf-reports` — every functionary — US-24.7 my published reports with the 360 comments I received (text only, sorted) and my 1-on-1s of that assessment
+- `GET /api/v1/assessments/:id/appreciation` — Personalia — US-24.8 ranking from published reports (`rankAppreciation`); `POST …/appreciation/confirm` (200; 409 nothing to rank; replaces earlier winners); `GET /api/v1/appreciation/latest` — every functionary — the last confirmed winners for the home page
 - `POST /api/v1/donation-drives`, `PATCH …/:id` — Kadep/Sekdep SSD (`donation:manage`) — US-22.1 multipart + optional poster (≤ 2 MB); 400 period ends before it starts; 409 closed drive. `POST …/:id/close` — 409 closed already
 - `GET /api/v1/donation-drives?status&q&page`, `GET …/:id`, `GET …/:id/poster` — Mahasiswa TC + Admin (`donation:view`); every drive carries `collected`, `percent` (+ `disbursed`, `balance` on the detail)
 - `POST /api/v1/donation-drives/:id/donations` — `donation:view` — US-22.2 multipart `{amount, transferredOn, anonymous?, displayName?}` + required proof (JPG/PNG/PDF ≤ 2 MB, 413 above); 400 future transfer or missing name; 409 closed or outside the period. `GET /api/v1/me/donations` — Donasiku

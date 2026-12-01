@@ -21,6 +21,7 @@ import { PublicationsPage } from '@/features/design/publication-pages';
 import { PersonaliaPage } from '@/features/personalia/personalia-page';
 import { RatingPage } from '@/features/personalia/rating-page';
 import { ReportsPage } from '@/features/personalia/reports-page';
+import { MyReportPage } from '@/features/personalia/my-report-page';
 import { DonationsPage } from '@/features/donation/donations-page';
 import { DrivePage } from '@/features/donation/drive-page';
 import { ProgramPage } from '@/features/program/program-page';
@@ -96,6 +97,7 @@ const router = createBrowserRouter([
           { path: '/personalia', element: <PersonaliaPage /> },
           { path: '/penilaian', element: <RatingPage /> },
           { path: '/laporan-gdpf', element: <ReportsPage /> },
+          { path: '/laporanku', element: <MyReportPage /> },
           { path: '/donasi', element: <DonationsPage /> },
           { path: '/donasi/:id', element: <DrivePage /> },
           { path: '/program', element: <ProgramsPage /> },

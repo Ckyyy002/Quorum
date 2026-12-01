@@ -30,6 +30,7 @@ import {
   type RaterRelation,
   type SubValue,
 } from './personalia-api';
+import { AppreciationPanel } from './appreciation';
 import { PersonPanel } from './person-panel';
 
 const ASPECTS = Object.keys(ASPECT_LABEL) as GdpfAspect[];
@@ -268,6 +269,7 @@ function AssessmentsSection() {
         ))}
       </ul>
       {current && <AssignmentsPanel key={current.id} assessment={current} />}
+      {current && <AppreciationPanel key={`a-${current.id}`} assessmentId={current.id} />}
     </div>
   );
 }

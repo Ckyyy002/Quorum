@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../generated/prisma/client';
+import type { AppreciationCategory, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ReportScores } from './domain/report';
 
@@ -211,5 +211,82 @@ export class ReportRepository {
       this.prisma.semesterReport.count({ where }),
     ]);
     return { data, total };
+  }
+
+  /** Who to email about their own report. */
+  recipient(membershipId: string) {
+    return this.prisma.membership.findUniqueOrThrow({
+      where: { id: membershipId },
+      select: { user: { select: { id: true, name: true, email: true } } },
+    });
+  }
+
+  /** US-24.7: my published reports, newest first. */
+  myReports(userId: string) {
+    return this.prisma.semesterReport.findMany({
+      where: { membership: { userId } },
+      select: { ...REPORT_SELECT, membershipId: true, assessmentId: true },
+      orderBy: { publishedAt: 'desc' },
+    });
+  }
+
+  /** US-24.7: the 360 comments a person received; text only, so no comment can be traced to its rater. */
+  async commentsFor(assessmentId: string, membershipId: string): Promise<string[]> {
+    const rows = await this.prisma.rating.findMany({
+      where: {
+        assignment: { assessmentId, rateeMembershipId: membershipId },
+        comment: { not: null },
+      },
+      select: { comment: true },
+    });
+    return rows.flatMap((r) => (r.comment ? [r.comment] : []));
+  }
+
+  /** US-24.8: everyone with a published report in the assessment, with what the ranking needs. */
+  candidates(assessmentId: string) {
+    return this.prisma.semesterReport.findMany({
+      where: { assessmentId },
+      select: { overall: true, membership: { select: PERSON } },
+    });
+  }
+
+  /** US-24.8: confirming again replaces the winners of the assessment (decided by the user). */
+  async confirm(
+    assessmentId: string,
+    winners: {
+      category: AppreciationCategory;
+      membershipId: string;
+      rank: number;
+      overall: number;
+    }[],
+  ) {
+    await this.prisma.$transaction([
+      this.prisma.appreciation.deleteMany({ where: { assessmentId } }),
+      this.prisma.appreciation.createMany({ data: winners.map((w) => ({ ...w, assessmentId })) }),
+    ]);
+  }
+
+  appreciations(assessmentId: string) {
+    return this.prisma.appreciation.findMany({
+      where: { assessmentId },
+      orderBy: [{ category: 'asc' }, { rank: 'asc' }],
+      select: {
+        category: true,
+        rank: true,
+        overall: true,
+        confirmedAt: true,
+        membership: { select: PERSON },
+        assessment: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  /** The assessment whose winners were confirmed last, for the home page. */
+  async latestConfirmed(): Promise<string | null> {
+    const row = await this.prisma.appreciation.findFirst({
+      orderBy: { confirmedAt: 'desc' },
+      select: { assessmentId: true },
+    });
+    return row?.assessmentId ?? null;
   }
 }

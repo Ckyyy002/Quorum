@@ -5,12 +5,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { attendanceByKey } from '../dashboard/domain/stats';
 import { paginated, skipTake } from '../common/pagination';
 import { wibDay, wibYmd } from '../common/wib';
 import { can } from '../policy/domain/policy';
 import { PolicyService } from '../policy/policy.service';
+import { roleGroupOf } from '../policy/domain/role-group';
+import { rankAppreciation } from './domain/appreciation';
 import { lateCount, reportScores, taskPunctuality } from './domain/report';
+import { ReportPublished } from './gdpf.events';
 import type {
   CreateOneOnOneDto,
   ListReportsQueryDto,
@@ -27,6 +31,7 @@ export class ReportService {
   constructor(
     private readonly reports: ReportRepository,
     private readonly policy: PolicyService,
+    private readonly events: EventEmitter2,
   ) {}
 
   /**
@@ -126,11 +131,83 @@ export class ReportService {
       this.reports.ratingsOf(assessmentId, membershipId),
       this.reports.objectiveScores(assessmentId, membershipId),
     ]);
-    return this.reports.publish(
+    const report = await this.reports.publish(
       assessmentId,
       membershipId,
       reportScores(subValues, ratings, objective),
     );
+    const { user } = await this.reports.recipient(membershipId);
+    this.events.emit(
+      ReportPublished.event,
+      new ReportPublished(report.assessment.name, {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+      }),
+    );
+    return report;
+  }
+
+  /**
+   * US-24.7: my published reports with the 360 comments I received (sorted, so their order says nothing about who
+   * wrote them) and my 1-on-1 notes of that assessment.
+   */
+  async myReports(userId: string) {
+    const [reports, notes] = await Promise.all([
+      this.reports.myReports(userId),
+      this.reports.oneOnOnes({ membership: { userId } }),
+    ]);
+    return Promise.all(
+      reports.map(async ({ membershipId, assessmentId, ...r }) => ({
+        ...r,
+        comments: (await this.reports.commentsFor(assessmentId, membershipId)).sort((a, b) =>
+          a.localeCompare(b),
+        ),
+        oneOnOnes: notes.filter((n) => n.assessment.id === assessmentId),
+      })),
+    );
+  }
+
+  /** US-24.8: the ranking Personalia is about to confirm, computed from the published reports. */
+  async ranking(assessmentId: string) {
+    if (!(await this.reports.findAssessment(assessmentId))) {
+      throw new NotFoundException('Assessment not found');
+    }
+    const candidates = await this.reports.candidates(assessmentId);
+    const people = new Map(candidates.map((c) => [c.membership.id, c.membership]));
+    const winners = rankAppreciation(
+      candidates.map((c) => ({
+        membershipId: c.membership.id,
+        name: c.membership.user.name,
+        position: c.membership.position,
+        roleGroup: roleGroupOf(c.membership.position),
+        departmentId: c.membership.departmentId,
+        overall: c.overall,
+      })),
+    );
+    return winners.map((w) => ({ ...w, membership: people.get(w.membershipId) }));
+  }
+
+  /** US-24.8: Personalia confirms the ranking; 409 when no published report could be ranked. */
+  async confirm(assessmentId: string) {
+    const winners = await this.ranking(assessmentId);
+    if (winners.length === 0) throw new ConflictException('Publish reports before confirming');
+    await this.reports.confirm(
+      assessmentId,
+      winners.map(({ category, membershipId, rank, overall }) => ({
+        category,
+        membershipId,
+        rank,
+        overall,
+      })),
+    );
+    return this.reports.appreciations(assessmentId);
+  }
+
+  /** US-24.8: the last confirmed winners, for every functionary's home page (empty before any). */
+  async latestAppreciation() {
+    const assessmentId = await this.reports.latestConfirmed();
+    return assessmentId ? this.reports.appreciations(assessmentId) : [];
   }
 
   /** US-24.6: every report for Personalia; a Kadep/Sekdep only their department's (guard: `gdpf:reports`). */

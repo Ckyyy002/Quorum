@@ -84,6 +84,11 @@ const MESSAGES = {
     body: `<p>Biro Personalia membuka penilaian <b>{{assessmentName}}</b> dari {{opens}} sampai {{lastDay}}.</p>
 <p>Kamu diminta mengisi penilaian 360 untuk {{count}} orang. Identitasmu tidak ditunjukkan kepada yang dinilai.</p>`,
   },
+  reportPublished: {
+    subject: 'Laporan GDPF {{assessmentName}} sudah terbit',
+    body: `<p>Biro Personalia menerbitkan laporan penilaian <b>{{assessmentName}}</b>-mu: nilai per sub-nilai dan aspek,
+komentar 360 tanpa nama penilai, dan catatan 1-on-1.</p>`,
+  },
   donationDecided: {
     subject: 'Donasi {{driveTitle}}: {{headline}}',
     body: `<p>Donasimu sebesar <b>{{amount}}</b> untuk <b>{{driveTitle}}</b> {{headline}}.</p>
