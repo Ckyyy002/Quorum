@@ -528,6 +528,48 @@ erDiagram
   String registrationId FK
   DateTime checkedInAt
 }
+"DonationDrive" {
+  String id PK
+  String title
+  String description
+  Int target
+  DateTime startsOn
+  DateTime endsOn
+  String officialAccount
+  String posterFileId FK,UK "nullable"
+  DriveStatus status
+  DateTime closedAt "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"Donation" {
+  String id PK
+  String driveId FK
+  String donorId FK
+  String displayName "nullable"
+  Boolean anonymous
+  Int amount
+  DateTime transferredOn
+  String proofFileId FK,UK
+  DonationStatus status
+  String reason "nullable"
+  String decidedById FK "nullable"
+  DateTime decidedAt "nullable"
+  DateTime createdAt
+}
+"Disbursement" {
+  String id PK
+  String driveId FK
+  DateTime disbursedOn
+  String recipient
+  Int amount
+  String description
+  String proofFileId FK,UK
+  String createdById FK
+  DateTime createdAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -643,6 +685,16 @@ erDiagram
 "ProgramRegistration" }o--|| "User" : user
 "SessionAttendance" }o--|| "ProgramSession" : session
 "SessionAttendance" }o--|| "ProgramRegistration" : registration
+"DonationDrive" |o--o| "FileAttachment" : poster
+"DonationDrive" }o--|| "User" : createdBy
+"DonationDrive" }o--|| "User" : updatedBy
+"Donation" }o--|| "DonationDrive" : drive
+"Donation" }o--|| "User" : donor
+"Donation" }o--o| "User" : decidedBy
+"Donation" |o--|| "FileAttachment" : proof
+"Disbursement" }o--|| "DonationDrive" : drive
+"Disbursement" }o--|| "User" : createdBy
+"Disbursement" |o--|| "FileAttachment" : proof
 ```
 
 ### `User`
@@ -1388,3 +1440,60 @@ Properties as follows:
 - `sessionId`:
 - `registrationId`:
 - `checkedInAt`:
+
+### `DonationDrive`
+
+US-22.1: a Departemen SSD donation drive. Totals and balance are summed on read, never stored.
+
+Properties as follows:
+
+- `id`:
+- `title`:
+- `description`:
+- `target`: Rupiah.
+- `startsOn`: WIB days, stored as 00:00 WIB (G10); donations are reported within them.
+- `endsOn`:
+- `officialAccount`: Where donors transfer to, e.g. "BNI 0123456789 a.n. HMTC ITS".
+- `posterFileId`:
+- `status`:
+- `closedAt`:
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `Donation`
+
+US-22.2, 22.3: a reported donation. The donor is kept (emails, "Donasiku") but never shown when anonymous.
+
+Properties as follows:
+
+- `id`:
+- `driveId`:
+- `donorId`:
+- `displayName`: Name shown in the report; null with `anonymous` (shown as "Anonim").
+- `anonymous`:
+- `amount`:
+- `transferredOn`:
+- `proofFileId`:
+- `status`:
+- `reason`:
+- `decidedById`:
+- `decidedAt`:
+- `createdAt`:
+
+### `Disbursement`
+
+US-22.4: money paid out of a drive. The sum may never exceed the verified donations.
+
+Properties as follows:
+
+- `id`:
+- `driveId`:
+- `disbursedOn`:
+- `recipient`:
+- `amount`:
+- `description`:
+- `proofFileId`:
+- `createdById`:
+- `createdAt`:
