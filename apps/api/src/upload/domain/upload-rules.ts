@@ -48,6 +48,11 @@ export const DONATION_PROOF_FILES: Accept = {
   types: { 'image/jpeg': 'jpg', 'image/png': 'png', [PDF]: 'pdf' },
   label: 'JPG, PNG or PDF',
 };
+/** US-23.5: event documentation photos, up to 10 MB each (SingleFileInterceptor). */
+export const PHOTO_FILES: Accept = {
+  types: { 'image/jpeg': 'jpg', 'image/png': 'png' },
+  label: 'JPG or PNG',
+};
 /** US-5.6 AC2: the Kaprodi-signed scan. */
 export const SIGNED_FILES: Accept = { types: { [PDF]: 'pdf' }, label: 'PDF' };
 

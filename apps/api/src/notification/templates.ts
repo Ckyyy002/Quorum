@@ -74,6 +74,11 @@ const MESSAGES = {
     body: `<p>Permintaan desain untuk proker <b>{{prokerName}}</b> {{headline}}.</p>
 {{#if note}}<p>Catatan: {{note}}</p>{{/if}}`,
   },
+  publicationPosted: {
+    subject: 'Desain {{prokerName}} sudah tayang di {{platform}}',
+    body: `<p>Biro Sosial Media sudah memublikasikan desain proker <b>{{prokerName}}</b> di {{platform}}.</p>
+<p><a href="{{postLink}}">Lihat postingan</a></p>`,
+  },
   donationDecided: {
     subject: 'Donasi {{driveTitle}}: {{headline}}',
     body: `<p>Donasimu sebesar <b>{{amount}}</b> untuk <b>{{driveTitle}}</b> {{headline}}.</p>
