@@ -27,16 +27,20 @@
 | US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar (PR #71); tracker CSV (PR #72) |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
-| US-14 Mahasiswa TC | 14.1 + 14.2 done (PR #76; #17 open for 14.3) | 14.1 request + 14.2 Admin verification, API + web, clicked through. 14.3 home waits for the department services (EP-15 …) |
+| US-14 Mahasiswa TC | Done (PR #76, 14.3 in `feat/QRM-14-03-student-home`) | 14.1–14.3 API + web, clicked through. The home gets SRD programs and donation drives with US-15 / US-22 |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
 | US-19 EDD merch | Done (PR #81) | 19.1–19.4 API + web; not yet clicked through in a browser |
 | US-20 IA internal events | Done (PR #82) | 20.1–20.3 API + web; not yet clicked through in a browser |
-| US-21 EA relations | Built (`feat/QRM-21-01-ea-relations`, PR open) | 21.1–21.4 API + web; clicked through: partner, collaboration (ending soon, status), request from the proker page as Kadep; EA status moves through the API with both emails in Mailpit |
+| US-21 EA relations | Done (PR #83) | 21.1–21.4 API + web; clicked through: partner, collaboration (ending soon, status), request from the proker page as Kadep; EA status moves through the API with both emails in Mailpit |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
+- US-14.3 (`feat/QRM-14-03-student-home`): `features/merch/merch-card.tsx` joins the lomba, acara internal, acara
+  komunitas and Aspirasiku cards on the Mahasiswa TC home (`useProducts` takes a `limit`); the Proker menu is shown
+  only to members and the Admin (`proker:view`). QA account `qa5-student` (verified) and product "Kaos HMTC 2026" in
+  the dev DB only.
 - US-21 (`feat/QRM-21-01-ea-relations`): `RelationsModule` (controllers `/partners`, `/alumni`, `/collaborations`,
   `/relation-requests`, `/prokers/:id/relation-requests`); migration `ea_relations` (Partner, Alumnus, Collaboration,
   RelationRequest, enums PartnerKind/CollaborationKind/CollaborationStatus/RelationRequestStatus, AttachmentKind MOU,
@@ -222,7 +226,7 @@
 1. Click US-16 … 20 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
    EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD; IA event draft → publish →
    register → QR check-in → recap); US-21 still unclicked: alumni consent, MoU upload, EA status buttons in the web.
-2. Close US-14.3 (#17, Mahasiswa TC home) or continue with the next department service (US-22 SSD #25).
+2. Continue with the next department service: US-15 SRD programs (#18) or US-22 SSD donations (#25); each adds its card to the Mahasiswa TC home.
 3. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 4. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
