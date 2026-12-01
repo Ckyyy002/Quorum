@@ -237,6 +237,13 @@ enum AppreciationCategory {
   SEKRETARIS_DEPARTEMEN
 }
 
+/// US-12.1: what an audit entry is about.
+enum AuditEntity {
+  PROKER
+  TASK
+  DOCUMENT
+}
+
 enum DriveStatus {
   OPEN
   CLOSED
@@ -420,6 +427,7 @@ model User {
   disbursements           Disbursement[]
   designRequests          DesignRequest[]       @relation("DesignRequester")
   publicationsRequested   Publication[]         @relation("PublicationRequester")
+  auditLogs               AuditLog[]
   documentationUploaded   Documentation[]       @relation("DocumentationUploader")
   partnersUpdated         Partner[]             @relation("PartnerUpdatedBy")
   alumniCreated           Alumnus[]             @relation("AlumnusCreatedBy")
@@ -1731,4 +1739,23 @@ model Appreciation {
 
   @@unique([assessmentId, category, membershipId])
   @@index([confirmedAt])
+}
+
+/// US-12.1: who changed what. `before`/`after` hold only the fields that changed (null on create / delete side).
+model AuditLog {
+  id        String      @id @default(uuid(7))
+  actorId   String
+  entity    AuditEntity
+  entityId  String
+  /// CREATE, UPDATE, ASSIGN, STATUS, DELETE, or a document workflow action (SUBMIT, APPROVE, …).
+  action    String
+  before    Json?
+  after     Json?
+  createdAt DateTime    @default(now())
+
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@index([createdAt])
 }
