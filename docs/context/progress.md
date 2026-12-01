@@ -268,7 +268,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 932 tests): statements 99.38%, branches 87.77% (reported, not enforced), functions 99.87%, lines 99.83%.
+- api (Jest, unit + e2e, 932 tests): statements 99.38%, branches 87.76% (reported, not enforced), functions 99.87%, lines 99.83%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
