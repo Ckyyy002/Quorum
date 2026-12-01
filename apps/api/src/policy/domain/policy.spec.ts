@@ -721,6 +721,14 @@ describe('Personalia GDPF (US-24)', () => {
     expect(can(member('KETUA'), 'gdpf:manage')).toBe(false);
   });
 
+  it('shows semester reports to Personalia and Dept leads only', () => {
+    expect(can(member('ASISTEN_BIRO', { departmentCode: 'PERSONALIA' }), 'gdpf:reports')).toBe(
+      true,
+    );
+    expect(can(member('SEKRETARIS_DEPARTEMEN'), 'gdpf:reports')).toBe(true);
+    expect(can(member('KEPALA_BIRO'), 'gdpf:reports')).toBe(false);
+  });
+
   it('lets every functionary rate, but not a Guest', () => {
     expect(can(member('STAFF'), 'gdpf:rate')).toBe(true);
     expect(can({ userId: 'g', isAdmin: false, membership: null }, 'gdpf:rate')).toBe(false);
