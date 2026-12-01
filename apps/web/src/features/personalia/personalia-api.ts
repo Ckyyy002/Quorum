@@ -164,9 +164,93 @@ export const useSaveRatings = (assignmentId: string) =>
 
 export function gdpfErrorMessage(error: unknown): string {
   return errorMessage(error, {
-    400: 'Data tidak valid: tanggal tidak boleh lewat, hari terakhir tidak sebelum hari pertama, bobot 1–100, nilai 1–5 untuk setiap indikator 360, atau penilai sama dengan yang dinilai.',
+    400: 'Data tidak valid: tanggal 1-on-1 tidak boleh di masa depan dan ringkasan minimal 10 karakter, tanggal penilaian tidak boleh lewat, hari terakhir tidak sebelum hari pertama, bobot 1–100, nilai 1–5 untuk setiap indikator 360, atau penilai sama dengan yang dinilai.',
     403: 'Hanya Biro Personalia yang mengelola penilaian GDPF, dan hanya penilai yang ditugaskan yang mengisi nilai.',
     404: 'Data penilaian tidak ditemukan.',
-    409: 'Tidak bisa diproses: ada penilaian yang sedang dibuka (indikator terkunci), nama sudah dipakai, penilai sudah ada atau sudah mengisi, atau periode penilaian tidak sedang dibuka.',
+    409: 'Tidak bisa diproses: ada penilaian yang sedang dibuka (indikator terkunci), nama sudah dipakai, penilai sudah ada atau sudah mengisi, periode penilaian tidak sedang dibuka, atau belum ada catatan 1-on-1 untuk laporan ini.',
   });
 }
+
+export interface ReportScores {
+  aspects: {
+    aspect: GdpfAspect;
+    score: number | null;
+    subValues: { id: string; name: string; score: number | null }[];
+  }[];
+  overall: number | null;
+}
+export interface SemesterReport {
+  id: string;
+  scores: ReportScores;
+  overall: number | null;
+  publishedAt: string;
+  membership: Person;
+  assessment: { id: string; name: string };
+}
+export interface OneOnOne {
+  id: string;
+  heldOn: string;
+  summary: string;
+  followUp: string | null;
+  pic: { id: string; user: { name: string } };
+  assessment: { id: string; name: string };
+}
+/** apps/api/src/personalia/report.service.ts `person()`. */
+export interface PersonView {
+  person: Person;
+  evidence: {
+    from: string;
+    until: string;
+    attendance: { invited: number; present: number; excused: number; percent: number | null };
+    tasks: { due: number; onTime: number };
+    lateChecklistItems: number;
+    lateDocumentSteps: number;
+  };
+  objectiveScores: { indicatorId: string; score: number; note: string | null }[];
+  oneOnOnes: OneOnOne[];
+  report: SemesterReport | null;
+}
+
+/** Same as `gdpf:reports`: Personalia, or a Kadep/Sekdep for their department. */
+export const readsReports = (me: Me) =>
+  isPersonalia(me) || me.membership?.roleGroup === 'DEPT_LEAD';
+
+export const usePersonView = (assessmentId: string, membershipId: string) =>
+  useQuery({
+    queryKey: ['gdpf', 'person', assessmentId, membershipId],
+    queryFn: async () =>
+      (await api.get<PersonView>(`/assessments/${assessmentId}/people/${membershipId}`)).data,
+  });
+
+export const useReports = (assessmentId: string, page: number) =>
+  useQuery({
+    queryKey: ['gdpf', 'reports', assessmentId, page],
+    queryFn: async () =>
+      (
+        await api.get<Paginated<SemesterReport>>(`/assessments/${assessmentId}/reports`, {
+          params: { page, limit: 20 },
+        })
+      ).data,
+    placeholderData: keepPreviousData,
+    enabled: !!assessmentId,
+  });
+
+export const useMyOneOnOnes = () =>
+  useQuery({
+    queryKey: ['gdpf', 'my-one-on-ones'],
+    queryFn: async () => (await api.get<OneOnOne[]>('/me/one-on-ones')).data,
+  });
+
+const personPath = (assessmentId: string, membershipId: string) =>
+  `/assessments/${assessmentId}/people/${membershipId}`;
+
+export const useSaveObjectiveScores = (assessmentId: string, membershipId: string) =>
+  useGdpfMutation((scores: { indicatorId: string; score: number; note?: string }[]) =>
+    api.put(`${personPath(assessmentId, membershipId)}/objective-scores`, { scores }),
+  );
+export const useAddOneOnOne = (assessmentId: string, membershipId: string) =>
+  useGdpfMutation((input: { heldOn: string; summary: string; followUp?: string }) =>
+    api.post(`${personPath(assessmentId, membershipId)}/one-on-ones`, input),
+  );
+export const usePublishReport = (assessmentId: string, membershipId: string) =>
+  useGdpfMutation(() => api.post(`${personPath(assessmentId, membershipId)}/report`));

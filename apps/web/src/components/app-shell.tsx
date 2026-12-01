@@ -7,6 +7,7 @@ import {
   Palette,
   CalendarClock,
   ClipboardCheck,
+  ScrollText,
   PartyPopper,
   ClipboardList,
   FileText,
@@ -27,7 +28,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { seesPublications } from '@/features/design/publication-api';
-import { isPersonalia } from '@/features/personalia/personalia-api';
+import { isPersonalia, readsReports } from '@/features/personalia/personalia-api';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import type { MyMembership } from '@/features/auth/auth-api';
@@ -140,6 +141,9 @@ export function AppShell() {
             <NavItem to="/penilaian" icon={ClipboardCheck} label="Penilaian GDPF" />
           )}
           {isPersonalia(user) && <NavItem to="/personalia" icon={UserCog} label="Personalia" />}
+          {readsReports(user) && (
+            <NavItem to="/laporan-gdpf" icon={ScrollText} label="Laporan GDPF" />
+          )}
           {seesPublications(user) && (
             <NavItem to="/publikasi" icon={CalendarClock} label="Jadwal publikasi" />
           )}
