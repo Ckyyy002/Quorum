@@ -628,3 +628,16 @@ describe('SRD programs (US-15)', () => {
     );
   });
 });
+
+describe('SSD donations (US-22)', () => {
+  it('lets Mahasiswa TC donate, SSD verify, and only the Kadep/Sekdep SSD manage drives', () => {
+    expect(can({ ...guest, verifiedStudent: true }, 'donation:view')).toBe(true);
+    expect(can(guest, 'donation:view')).toBe(false);
+    expect(can(member('STAFF', { departmentCode: 'SSD' }), 'donation:verify')).toBe(true);
+    expect(can(member('STAFF', { departmentCode: 'SRD' }), 'donation:verify')).toBe(false);
+    expect(can(member('STAFF', { departmentCode: 'SSD' }), 'donation:manage')).toBe(false);
+    expect(can(member('KEPALA_DEPARTEMEN', { departmentCode: 'SSD' }), 'donation:manage')).toBe(
+      true,
+    );
+  });
+});

@@ -27,8 +27,9 @@
 | US-8 Search + tracker | Done (PR #50 API, #51 web) | 8.1, 8.2, 8.4 API + web. 8.3 archives (PR #70); 8.5 calendar (PR #71); tracker CSV (PR #72) |
 | US-9 Dashboards | Done (PR #61) | 9.1–9.3 API + web, plus the personal "Perlu tindakanmu" list |
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
-| US-14 Mahasiswa TC | Done (PR #76, #84) | 14.1–14.3 API + web, clicked through. The home gets donation drives with US-22 |
-| US-15 SRD programs | Built (`feat/QRM-15-01-srd-programs`, PR open) | 15.1–15.4 API + web; clicked through as Kadep SRD: draft, session, publish, QR on screen, participant list with pass badge; registration and check-in through the API (token from the QR endpoint), confirmation email in Mailpit |
+| US-14 Mahasiswa TC | Done (PR #76, #84) | 14.1–14.3 API + web, clicked through. The home has every department card |
+| US-15 SRD programs | Done (PR #85) | 15.1–15.4 API + web; clicked through as Kadep SRD: draft, session, publish, QR on screen, participant list with pass badge; registration and check-in through the API (token from the QR endpoint), confirmation email in Mailpit |
+| US-22 SSD donations | Built (`feat/QRM-22-01-ssd-donations`, PR open) | 22.1–22.5 API + web; clicked through: donation with proof as a student, verification by SSD staff (report, progress, balance), email in Mailpit; drive created through SQL (no Kadep SSD login in dev), disbursement form not clicked |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
@@ -38,6 +39,15 @@
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
+- US-22 (`feat/QRM-22-01-ssd-donations`): `DonationModule` (controllers `/donation-drives`, `/donations`,
+  `/me/donations`, `/disbursements`); migration `ssd_donations` (DonationDrive, Donation, Disbursement, enums
+  DriveStatus/DonationStatus, AttachmentKind DONATION_PROOF/DISBURSEMENT_PROOF, CHECKs on amounts, target and period;
+  trgm DROP INDEX lines removed); `donation/domain/donation.ts` (`periodProblem`, `donateProblem`, `transferProblem`,
+  `decideProblem`, `disburseProblem`, `transparency`, `publicName`); `DONATION_PROOF_FILES` (JPG/PNG/PDF, 2 MB through
+  `ImageFileInterceptor`); disbursements lock the drive row (`FOR UPDATE`); rules `donation:view|verify|manage`; event
+  `donation.decided` → template `donationDecided`. Web: `features/donation` (`/donasi` with Donasiku, `/donasi/:id`
+  with report, SSD queue and disbursement form, menu "Galang dana", `OpenDrivesCard` on the Mahasiswa TC home). QA
+  account `qa5-ssd` (Staff SSD) and drive "Galang Dana Banjir Sidoarjo" in the dev DB only.
 - US-15 (`feat/QRM-15-01-srd-programs`): `ProgramModule` (controllers `/programs`, `/program-sessions`,
   `/program-registrations`); migration `srd_programs` (DevelopmentProgram, ProgramSession, ProgramRegistration,
   SessionAttendance, enums ProgramStatus/ProgramRegistrationStatus, CHECKs on threshold and window; trgm DROP INDEX
@@ -229,7 +239,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 813 tests): statements 99.31%, branches 87.98% (reported, not enforced), functions 99.84%, lines 99.80%.
+- api (Jest, unit + e2e, 843 tests): statements 99.32%, branches 87.81% (reported, not enforced), functions 99.85%, lines 99.81%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -237,7 +247,7 @@
 1. Click US-16 … 20 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
    EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD; IA event draft → publish →
    register → QR check-in → recap); US-21 still unclicked: alumni consent, MoU upload, EA status buttons in the web.
-2. Continue with the next department service: US-22 SSD donations (#25), US-23 CMI (#26), US-24 Personalia (#27).
+2. Continue with the next department service: US-23 CMI (#26), then US-24 Personalia (#27).
 3. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 4. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -365,6 +375,13 @@
   threshold is reached, NOT_PASSED once every session has ended below it (derived on read); only ACCEPTED participants
   check in; a CLOSED program stays readable and takes no edits, sessions or attendance; `selective` cannot change after
   creation; a rejected registration frees its seat; there are no manual attendance marks.
+
+- US-22 (decided by the user): the transparency report is for every logged-in Mahasiswa TC (no public link); an
+  anonymous donor is stored (emails, Donasiku) but never named to anyone else, SSD included.
+- US-22 (chosen, tell the user if wrong): a CLOSED drive takes no donations but still records disbursements and cannot
+  reopen; disbursement proofs are required and public (image or PDF ≤ 10 MB); the target and period can change while
+  the drive is OPEN; donations cannot be cancelled or deleted; the transfer date cannot be in the future but may be
+  before the drive started; the anonymous donor also gets the decision email.
 
 ## Open questions / blockers
 - (none)

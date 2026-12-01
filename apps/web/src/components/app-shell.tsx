@@ -9,6 +9,7 @@ import {
   FileText,
   GanttChart,
   GraduationCap,
+  HandHeart,
   Handshake,
   LayoutDashboard,
   ListTodo,
@@ -138,6 +139,7 @@ export function AppShell() {
             <NavItem to="/komunitas" icon={UsersRound} label="Komunitas" />
             <NavItem to="/acara" icon={PartyPopper} label="Acara internal" />
             <NavItem to="/merch" icon={Shirt} label="Merch" />
+            <NavItem to="/donasi" icon={HandHeart} label="Galang dana" />
           </NavGroup>
         )}
         {user.isAdmin && (

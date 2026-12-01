@@ -145,6 +145,10 @@ enum AttachmentKind {
   DEPOSIT_PROOF
   /// Signed MoU of a collaboration (US-21.3).
   MOU
+  /// A donor's transfer proof (US-22.2); never public.
+  DONATION_PROOF
+  /// Proof of a donation drive disbursement (US-22.4).
+  DISBURSEMENT_PROOF
 }
 
 enum EventAudience {
@@ -166,6 +170,17 @@ enum ProgramStatus {
 enum ProgramRegistrationStatus {
   PENDING
   ACCEPTED
+  REJECTED
+}
+
+enum DriveStatus {
+  OPEN
+  CLOSED
+}
+
+enum DonationStatus {
+  PENDING
+  VERIFIED
   REJECTED
 }
 
@@ -334,6 +349,11 @@ model User {
   programsCreated         DevelopmentProgram[]  @relation("ProgramCreatedBy")
   programsUpdated         DevelopmentProgram[]  @relation("ProgramUpdatedBy")
   programRegistrations    ProgramRegistration[]
+  drivesCreated           DonationDrive[]       @relation("DriveCreatedBy")
+  drivesUpdated           DonationDrive[]       @relation("DriveUpdatedBy")
+  donations               Donation[]            @relation("DonationDonor")
+  donationsDecided        Donation[]            @relation("DonationDecidedBy")
+  disbursements           Disbursement[]
   partnersUpdated         Partner[]             @relation("PartnerUpdatedBy")
   alumniCreated           Alumnus[]             @relation("AlumnusCreatedBy")
   alumniUpdated           Alumnus[]             @relation("AlumnusUpdatedBy")
@@ -731,6 +751,9 @@ model FileAttachment {
   depositProof        ProfitDeposit?
   internalEventPoster InternalEvent?
   mouOf               Collaboration?
+  drivePosterOf       DonationDrive?
+  donationProofOf     Donation?
+  disbursementProofOf Disbursement?
 
   @@index([documentId])
 }
@@ -1318,4 +1341,78 @@ model SessionAttendance {
 
   @@unique([sessionId, registrationId])
   @@index([registrationId])
+}
+
+/// US-22.1: a Departemen SSD donation drive. Totals and balance are summed on read, never stored.
+model DonationDrive {
+  id              String      @id @default(uuid(7))
+  title           String
+  description     String
+  /// Rupiah.
+  target          Int
+  /// WIB days, stored as 00:00 WIB (G10); donations are reported within them.
+  startsOn        DateTime
+  endsOn          DateTime
+  /// Where donors transfer to, e.g. "BNI 0123456789 a.n. HMTC ITS".
+  officialAccount String
+  posterFileId    String?     @unique
+  status          DriveStatus @default(OPEN)
+  closedAt        DateTime?
+  createdById     String
+  updatedById     String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  poster        FileAttachment? @relation(fields: [posterFileId], references: [id], onDelete: SetNull)
+  createdBy     User            @relation("DriveCreatedBy", fields: [createdById], references: [id])
+  updatedBy     User            @relation("DriveUpdatedBy", fields: [updatedById], references: [id])
+  donations     Donation[]
+  disbursements Disbursement[]
+
+  @@index([status, endsOn])
+}
+
+/// US-22.2, 22.3: a reported donation. The donor is kept (emails, "Donasiku") but never shown when anonymous.
+model Donation {
+  id            String         @id @default(uuid(7))
+  driveId       String
+  donorId       String
+  /// Name shown in the report; null with `anonymous` (shown as "Anonim").
+  displayName   String?
+  anonymous     Boolean        @default(false)
+  amount        Int
+  transferredOn DateTime
+  proofFileId   String         @unique
+  status        DonationStatus @default(PENDING)
+  reason        String?
+  decidedById   String?
+  decidedAt     DateTime?
+  createdAt     DateTime       @default(now())
+
+  drive     DonationDrive  @relation(fields: [driveId], references: [id])
+  donor     User           @relation("DonationDonor", fields: [donorId], references: [id])
+  decidedBy User?          @relation("DonationDecidedBy", fields: [decidedById], references: [id])
+  proof     FileAttachment @relation(fields: [proofFileId], references: [id])
+
+  @@index([driveId, status])
+  @@index([donorId])
+}
+
+/// US-22.4: money paid out of a drive. The sum may never exceed the verified donations.
+model Disbursement {
+  id          String   @id @default(uuid(7))
+  driveId     String
+  disbursedOn DateTime
+  recipient   String
+  amount      Int
+  description String
+  proofFileId String   @unique
+  createdById String
+  createdAt   DateTime @default(now())
+
+  drive     DonationDrive  @relation(fields: [driveId], references: [id])
+  createdBy User           @relation(fields: [createdById], references: [id])
+  proof     FileAttachment @relation(fields: [proofFileId], references: [id])
+
+  @@index([driveId])
 }

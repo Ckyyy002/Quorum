@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AspirationResponded } from '../aspiration/aspiration.events';
+import { DonationDecided } from '../donation/donation.events';
 import { ProgramRegistered, ProgramRegistrationDecided } from '../program/program.events';
 import { RelationRequestUpdated } from '../relations/relations.events';
 import { PasswordResetRequested } from '../auth/auth.events';
@@ -106,6 +107,24 @@ export class NotificationListener {
         'aspirationResponded',
         { title: e.title, headline: ASPIRATION_STATUS[e.status], response: e.response },
         `/aspirasi/${e.aspirationId}`,
+      ),
+    );
+  }
+
+  /** US-22.3: the donor hears whether SSD verified the donation (anonymous donors too: the account is kept). */
+  @OnEvent(DonationDecided.event)
+  onDonationDecided(e: DonationDecided) {
+    return this.safely(DonationDecided.event, () =>
+      this.notify(
+        [e.donor],
+        'donationDecided',
+        {
+          driveTitle: e.driveTitle,
+          amount: `Rp ${e.amount.toLocaleString('id-ID')}`,
+          headline: e.status === 'VERIFIED' ? 'sudah diverifikasi SSD' : 'ditolak SSD',
+          reason: e.reason,
+        },
+        `/donasi/${e.driveId}`,
       ),
     );
   }

@@ -2,6 +2,7 @@ import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
 import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
 import { IA_DEPARTMENT_CODE } from '../../internal-event/domain/internal-event';
+import { SSD_DEPARTMENT_CODE } from '../../donation/domain/donation';
 import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
 import { SRD_DEPARTMENT_CODE } from '../../program/domain/program';
 import { EA_DEPARTMENT_CODE } from '../../relations/domain/relations';
@@ -305,6 +306,16 @@ const RULES = {
   /** US-19.4: only the Kadep/Sekdep of EDD records profit deposits to the HMTC treasury. */
   'merch:deposit': (actor: Actor) =>
     worksIn(actor, EDD_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
+
+  /** US-22.2, 22.5: Mahasiswa TC (and functionaries) donate and read the transparency report. */
+  'donation:view': usesServices,
+
+  /** US-22.3: SSD functionaries verify or reject reported donations. */
+  'donation:verify': (actor: Actor) => worksIn(actor, SSD_DEPARTMENT_CODE),
+
+  /** US-22.1, 22.4: only the Kadep/Sekdep SSD opens and closes drives and records disbursements. */
+  'donation:manage': (actor: Actor) =>
+    worksIn(actor, SSD_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
 
   /** US-15.2, 15.4: Mahasiswa TC (and the Admin) browse programs and register. */
   'program:view': usesServices,
