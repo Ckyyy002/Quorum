@@ -682,4 +682,31 @@ describe('CMI design requests (US-23)', () => {
     expect(can(member('KETUA'), 'design:view', proker)).toBe(true);
     expect(can(member('STAFF', { departmentId: 'd2' }), 'design:view', proker)).toBe(false);
   });
+
+  it('gives posting to Biro Sosial Media and the Kadep/Sekdep CMI only', () => {
+    expect(can(cmi('STAFF', 'SOSIAL_MEDIA'), 'publication:process')).toBe(true);
+    expect(can(cmi('SEKRETARIS_DEPARTEMEN', null), 'publication:process')).toBe(true);
+    expect(can(cmi('STAFF', 'CREATIVE_DESIGN'), 'publication:process')).toBe(false);
+  });
+
+  it('shows the social media calendar to CMI and BPH only', () => {
+    expect(can(cmi('STAFF', 'CREATIVE_DESIGN'), 'publication:view')).toBe(true);
+    expect(can(member('SEKJEN_ADMINISTRASI_1'), 'publication:view')).toBe(true);
+    expect(can(member('STAFF', { departmentId: 'd1' }), 'publication:view')).toBe(false);
+  });
+
+  it('lets CMI and the proker department upload documentation in the active period', () => {
+    expect(can(cmi('STAFF', null), 'documentation:manage', proker)).toBe(true);
+    expect(can(member('STAFF', { departmentId: 'd1' }), 'documentation:manage', proker)).toBe(true);
+    expect(can(member('KETUA'), 'documentation:manage', proker)).toBe(false);
+    expect(
+      can(cmi('STAFF', null), 'documentation:manage', { ...proker, periodActive: false }),
+    ).toBe(false);
+  });
+
+  it('shows documentation to the proker department, CMI and BPH', () => {
+    expect(can(cmi('STAFF', 'SOSIAL_MEDIA'), 'documentation:view', proker)).toBe(true);
+    expect(can(member('KETUA'), 'documentation:view', proker)).toBe(true);
+    expect(can(member('STAFF', { departmentId: 'd2' }), 'documentation:view', proker)).toBe(false);
+  });
 });

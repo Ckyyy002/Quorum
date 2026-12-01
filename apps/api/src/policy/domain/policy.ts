@@ -2,7 +2,11 @@ import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
 import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
 import { IA_DEPARTMENT_CODE } from '../../internal-event/domain/internal-event';
-import { CMI_DEPARTMENT_CODE, CREATIVE_DESIGN_BIRO } from '../../design/domain/design';
+import {
+  CMI_DEPARTMENT_CODE,
+  CREATIVE_DESIGN_BIRO,
+  SOCIAL_MEDIA_BIRO,
+} from '../../design/domain/design';
 import { SSD_DEPARTMENT_CODE } from '../../donation/domain/donation';
 import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
 import { SRD_DEPARTMENT_CODE } from '../../program/domain/program';
@@ -328,6 +332,25 @@ const RULES = {
   /** US-23.1: a proker's design requests are read by its department, Biro Creative Design and BPH. */
   'design:view': (actor: Actor, scope: Scope) =>
     worksInCmiBiro(actor, CREATIVE_DESIGN_BIRO) ||
+    BPH_GROUPS.includes(actor.membership?.roleGroup ?? '') ||
+    (!!actor.membership && actor.membership.departmentId === scope.departmentId),
+
+  /** US-23.4: Biro Sosial Media (and the Kadep/Sekdep CMI) posts, reschedules and records engagement. */
+  'publication:process': (actor: Actor) => worksInCmiBiro(actor, SOCIAL_MEDIA_BIRO),
+
+  /** US-23.4 (decided by the user): the social media calendar is read by CMI and BPH. */
+  'publication:view': (actor: Actor) =>
+    worksIn(actor, CMI_DEPARTMENT_CODE) || BPH_GROUPS.includes(actor.membership?.roleGroup ?? ''),
+
+  /** US-23.5 (decided by the user): CMI and the proker's own department upload documentation. */
+  'documentation:manage': (actor: Actor, scope: Scope) =>
+    !!scope.periodActive &&
+    (worksIn(actor, CMI_DEPARTMENT_CODE) ||
+      (!!actor.membership && actor.membership.departmentId === scope.departmentId)),
+
+  /** US-23.5: documentation is read by the proker's department, CMI and BPH. */
+  'documentation:view': (actor: Actor, scope: Scope) =>
+    worksIn(actor, CMI_DEPARTMENT_CODE) ||
     BPH_GROUPS.includes(actor.membership?.roleGroup ?? '') ||
     (!!actor.membership && actor.membership.departmentId === scope.departmentId),
 
