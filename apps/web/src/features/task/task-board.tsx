@@ -19,6 +19,7 @@ import {
   type Task,
   type TaskStatus,
 } from './task-api';
+import { useLiveBoard } from './use-live-board';
 import { OverdueBadge } from './task-badges';
 import { TaskForm } from './task-form';
 import { EvidenceForm, EvidenceView } from '@/features/evidence/evidence-form';
@@ -41,6 +42,7 @@ export function TaskBoard(props: {
   myMembershipId: string | undefined;
 }) {
   const { proker: p, canManage } = props;
+  useLiveBoard(p.id);
   const [assignee, setAssignee] = useState('');
   /** 'new' = the add form; a task id = that task's edit form. */
   const [form, setForm] = useState<string | null>(null);
