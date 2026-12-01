@@ -42,7 +42,10 @@ one position per user per period, attached to the right unit level.
 | Entity | Purpose |
 | --- | --- |
 | StudentVerification (built, US-14) | Mahasiswa TC request, one row per request: userId, nrp, batchYear, status, reason?, decidedById?, decidedAt?; at most one PENDING/APPROVED per user and per NRP (partial unique indexes); approval copies nrp to User.nrp |
-| DevProgram, ProgramSession, ProgramRegistration | SRD programs, sessions, registrations, pass status |
+| DevelopmentProgram (built, US-15) | name, description, targetBatches Int[] (empty = all), quota? (counts PENDING + ACCEPTED), registrationOpensAt < registrationClosesAt (CHECK), passThreshold 1–100 (CHECK), selective (fixed after create), status (ProgramStatus), publishedAt?, closedAt?, createdById, updatedById; pass status derived, never stored |
+| ProgramSession (built, US-15) | programId, title, startsAt, endsAt, place, attendanceOpen, qrSecret (new per opening) |
+| ProgramRegistration (built, US-15) | programId, userId (unique together), status (ProgramRegistrationStatus: open program → ACCEPTED, selective → PENDING), decidedAt?; cancelling deletes the row |
+| SessionAttendance (built, US-15) | sessionId, registrationId (unique together), checkedInAt |
 | Aspiration (built, US-16) | authorId? (null = anonymous: no author anywhere, its file has uploadedById null too), trackingCode (unique, `ASP-XXXX-XXXX`), category (AspirationCategory), title, body, status (AspirationStatus), fileId? (unique, FileAttachment kind ASPIRATION), hiddenAt?, hiddenReason? |
 | AspirationResponse (built, US-16) | aspirationId, status (the status it moved to), body, responderId; one row per status change, written in the same transaction as the move |
 | Competition (built, US-17) | name, organizer, category (CompetitionCategory), level (CompetitionLevel), registrationDeadline (00:00 WIB of the last day), fee (integer rupiah, 0 = free), link, posterFileId? (unique, FileAttachment kind POSTER), archivedAt?, createdById, updatedById; OPEN/CLOSED is derived from the deadline, never stored |
@@ -81,6 +84,7 @@ one position per user per period, attached to the right unit level.
 - `CompetitionCategory`: CP, CTF, UIUX, DATA, BUSINESS_PLAN, KARYA_TULIS, LAINNYA. `CompetitionLevel`: NASIONAL, INTERNASIONAL.
 - `CommunityKind`: OLAHRAGA, ESPORT, LAINNYA.
 - `EventAudience`: FUNGSIONARIS, FUNGSIONARIS_DAN_MAHASISWA. `InternalEventStatus`: DRAFT, PUBLISHED.
+- `ProgramStatus`: DRAFT → PUBLISHED → CLOSED. `ProgramRegistrationStatus`: PENDING → ACCEPTED / REJECTED (selective only).
 - `PartnerKind`: PERUSAHAAN, KOMUNITAS, ORMAWA, INSTANSI, MEDIA_PARTNER. `CollaborationKind`: SPONSORSHIP, MEDIA_PARTNER, PEMBICARA, KUNJUNGAN, MOU.
   `CollaborationStatus`: PENJAJAKAN → NEGOSIASI → DISEPAKATI → SELESAI, BATAL from any running step (`canMoveCollaboration`).
   `RelationRequestStatus`: DITERIMA → DIPROSES → TERPENUHI; TIDAK_TERPENUHI from DITERIMA or DIPROSES (`canMoveRequest`).
@@ -141,4 +145,5 @@ Competition(`registrationDeadline`) for the default order, (`category`, `level`)
 Community(`kind`); CommunityEvent(`communityId`), (`startsAt`) for the order and day filter, (`endsAt`) for upcoming/past. StockMovement(`variantId`, `createdAt`) for the log; Sale(`soldAt`) and
 ProfitDeposit(`depositedOn`) for the report range.
 InternalEvent(`status`, `endsAt`) for the upcoming/past lists; EventRegistration(`userId`).
+DevelopmentProgram(`status`, `registrationOpensAt`); ProgramSession(`programId`, `startsAt`); ProgramRegistration(`userId`); SessionAttendance(`registrationId`).
 Collaboration(`status`, `endDate`), (`partnerId`), (`alumnusId`), (`prokerId`); RelationRequest(`prokerId`), (`status`, `deadline`).

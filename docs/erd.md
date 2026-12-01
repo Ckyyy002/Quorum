@@ -484,6 +484,50 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
+"DevelopmentProgram" {
+  String id PK
+  String name
+  String description
+  Int targetBatches
+  Int quota "nullable"
+  DateTime registrationOpensAt
+  DateTime registrationClosesAt
+  Int passThreshold
+  Boolean selective
+  ProgramStatus status
+  DateTime publishedAt "nullable"
+  DateTime closedAt "nullable"
+  String createdById FK
+  String updatedById FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"ProgramSession" {
+  String id PK
+  String programId FK
+  String title
+  DateTime startsAt
+  DateTime endsAt
+  String place
+  Boolean attendanceOpen
+  String qrSecret
+  DateTime createdAt
+  DateTime updatedAt
+}
+"ProgramRegistration" {
+  String id PK
+  String programId FK
+  String userId FK
+  ProgramRegistrationStatus status
+  DateTime decidedAt "nullable"
+  DateTime createdAt
+}
+"SessionAttendance" {
+  String id PK
+  String sessionId FK
+  String registrationId FK
+  DateTime checkedInAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -592,6 +636,13 @@ erDiagram
 "RelationRequest" }o--o| "Collaboration" : collaboration
 "RelationRequest" }o--|| "User" : requester
 "RelationRequest" }o--|| "User" : updatedBy
+"DevelopmentProgram" }o--|| "User" : createdBy
+"DevelopmentProgram" }o--|| "User" : updatedBy
+"ProgramSession" }o--|| "DevelopmentProgram" : program
+"ProgramRegistration" }o--|| "DevelopmentProgram" : program
+"ProgramRegistration" }o--|| "User" : user
+"SessionAttendance" }o--|| "ProgramSession" : session
+"SessionAttendance" }o--|| "ProgramRegistration" : registration
 ```
 
 ### `User`
@@ -1273,3 +1324,67 @@ Properties as follows:
 - `updatedById`:
 - `createdAt`:
 - `updatedAt`:
+
+### `DevelopmentProgram`
+
+US-15.1: a Departemen SRD development program (pelatihan, kelas, mentoring) with sessions.
+
+Properties as follows:
+
+- `id`:
+- `name`:
+- `description`:
+- `targetBatches`: Batch years that may register; empty = every batch.
+- `quota`: Null = no limit. Counts PENDING and ACCEPTED registrations.
+- `registrationOpensAt`:
+- `registrationClosesAt`:
+- `passThreshold`: Attendance % of all sessions needed to pass (1–100). Pass status is derived, never stored.
+- `selective`: Selective programs start registrations at PENDING; SRD accepts or rejects them.
+- `status`:
+- `publishedAt`:
+- `closedAt`:
+- `createdById`:
+- `updatedById`:
+- `createdAt`:
+- `updatedAt`:
+
+### `ProgramSession`
+
+US-15.3: one meeting of a program, with the rotating QR attendance of meetings (US-7).
+
+Properties as follows:
+
+- `id`:
+- `programId`:
+- `title`:
+- `startsAt`:
+- `endsAt`:
+- `place`:
+- `attendanceOpen`:
+- `qrSecret`:
+- `createdAt`:
+- `updatedAt`:
+
+### `ProgramRegistration`
+
+US-15.2: one row per person per program; cancelling deletes it.
+
+Properties as follows:
+
+- `id`:
+- `programId`:
+- `userId`:
+- `status`:
+- `decidedAt`:
+- `createdAt`:
+
+### `SessionAttendance`
+
+US-15.3: an accepted participant checked in to a session.
+
+Properties as follows:
+
+- `id`:
+- `sessionId`:
+- `registrationId`:
+- `checkedInAt`:

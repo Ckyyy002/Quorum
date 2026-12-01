@@ -3,6 +3,7 @@ import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
 import { IA_DEPARTMENT_CODE } from '../../internal-event/domain/internal-event';
 import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
+import { SRD_DEPARTMENT_CODE } from '../../program/domain/program';
 import { EA_DEPARTMENT_CODE } from '../../relations/domain/relations';
 import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
@@ -304,6 +305,16 @@ const RULES = {
   /** US-19.4: only the Kadep/Sekdep of EDD records profit deposits to the HMTC treasury. */
   'merch:deposit': (actor: Actor) =>
     worksIn(actor, EDD_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
+
+  /** US-15.2, 15.4: Mahasiswa TC (and the Admin) browse programs and register. */
+  'program:view': usesServices,
+
+  /** US-15.1, 15.3: SRD functionaries draft programs, run sessions, selection and attendance. */
+  'program:manage': (actor: Actor) => worksIn(actor, SRD_DEPARTMENT_CODE),
+
+  /** US-15.1: only the Kadep/Sekdep SRD publishes and closes a program. */
+  'program:publish': (actor: Actor) =>
+    worksIn(actor, SRD_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
 
   /** US-21.1–21.3 (decided by the user): partner and alumni books hold contact data, so only EA and BPH read them. */
   'relations:view': (actor: Actor) =>
