@@ -3,6 +3,7 @@ import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
 import { IA_DEPARTMENT_CODE } from '../../internal-event/domain/internal-event';
 import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
+import { EA_DEPARTMENT_CODE } from '../../relations/domain/relations';
 import { isMahasiswaTc } from '../../users/domain/verification';
 import type { Position, RoleGroup } from './role-group';
 
@@ -303,6 +304,23 @@ const RULES = {
   /** US-19.4: only the Kadep/Sekdep of EDD records profit deposits to the HMTC treasury. */
   'merch:deposit': (actor: Actor) =>
     worksIn(actor, EDD_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
+
+  /** US-21.1–21.3 (decided by the user): partner and alumni books hold contact data, so only EA and BPH read them. */
+  'relations:view': (actor: Actor) =>
+    worksIn(actor, EA_DEPARTMENT_CODE) || BPH_GROUPS.includes(actor.membership?.roleGroup ?? ''),
+
+  /** US-21.1–21.4: EA functionaries keep the books and answer relation requests. */
+  'relations:manage': (actor: Actor) => worksIn(actor, EA_DEPARTMENT_CODE),
+
+  /** US-21.4: the Kadep/Sekdep of the proker's department asks EA for a relation. */
+  'relations:request': (actor: Actor, scope: Scope) =>
+    !!scope.periodActive && leadsDepartment(actor.membership, scope),
+
+  /** US-21.4: a proker's requests are read by its department, EA and BPH. */
+  'relations:request-view': (actor: Actor, scope: Scope) =>
+    worksIn(actor, EA_DEPARTMENT_CODE) ||
+    BPH_GROUPS.includes(actor.membership?.roleGroup ?? '') ||
+    (!!actor.membership && actor.membership.departmentId === scope.departmentId),
 
   /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
   'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,

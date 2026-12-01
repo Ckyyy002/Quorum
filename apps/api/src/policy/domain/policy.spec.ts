@@ -579,3 +579,39 @@ describe('internal events (US-20)', () => {
     expect(can({ ...guest, verifiedStudent: true }, 'internal-event:view')).toBe(true);
   });
 });
+
+describe('EA relations (US-21)', () => {
+  const eaStaff = member('STAFF', { departmentCode: 'EA', departmentId: 'ea' });
+  const proker = { periodActive: true, departmentId: 'd1', kesekjenanId: 'k1' };
+
+  it('lets EA and BPH read the books, and only EA write them', () => {
+    expect(can(eaStaff, 'relations:view')).toBe(true);
+    expect(can(member('SEKJEN_KEUANGAN_1'), 'relations:view')).toBe(true);
+    expect(can(member('STAFF', { departmentCode: 'SW' }), 'relations:view')).toBe(false);
+    expect(can(admin, 'relations:view')).toBe(false);
+    expect(can(eaStaff, 'relations:manage')).toBe(true);
+    expect(can(member('KETUA'), 'relations:manage')).toBe(false);
+  });
+
+  it('lets only the Kadep/Sekdep of the proker department file a request in the active period', () => {
+    const sekdep = member('SEKRETARIS_DEPARTEMEN', { departmentId: 'd1' });
+    expect(can(sekdep, 'relations:request', proker)).toBe(true);
+    expect(can(sekdep, 'relations:request', { ...proker, periodActive: false })).toBe(false);
+    expect(can(member('STAFF', { departmentId: 'd1' }), 'relations:request', proker)).toBe(false);
+    expect(
+      can(member('KEPALA_DEPARTEMEN', { departmentId: 'd2' }), 'relations:request', proker),
+    ).toBe(false);
+  });
+
+  it('shows a proker requests to its department, EA and BPH', () => {
+    expect(can(member('STAFF', { departmentId: 'd1' }), 'relations:request-view', proker)).toBe(
+      true,
+    );
+    expect(can(eaStaff, 'relations:request-view', proker)).toBe(true);
+    expect(can(member('KETUA'), 'relations:request-view', proker)).toBe(true);
+    expect(can(member('STAFF', { departmentId: 'd2' }), 'relations:request-view', proker)).toBe(
+      false,
+    );
+    expect(can(guest, 'relations:request-view', proker)).toBe(false);
+  });
+});
