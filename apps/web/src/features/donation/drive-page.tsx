@@ -34,6 +34,8 @@ export function DrivePage() {
   const report = useReport(id, page);
   const [mode, setMode] = useState<'donate' | 'edit' | 'disburse' | null>(null);
   const close = useCloseDrive(id);
+  // Shown after a donation is reported: it stays PENDING and invisible in the report until SSD verifies it.
+  const [sent, setSent] = useState(false);
   const d = report.data?.drive;
   const posterUrl = usePosterUrl(id, d?.poster?.id);
   if (state.status !== 'authenticated') return null;
@@ -105,7 +107,24 @@ export function DrivePage() {
             ))}
         </div>
       )}
-      {d && mode === 'donate' && <DonateForm driveId={d.id} onDone={done} />}
+      {d && mode === 'donate' && (
+        <DonateForm
+          driveId={d.id}
+          onDone={(ok) => {
+            setSent(!!ok);
+            done();
+          }}
+        />
+      )}
+      {sent && (
+        <p className="rounded-xl bg-success/15 p-4 text-sm font-semibold text-success">
+          Donasimu tercatat dan menunggu verifikasi SSD. Pantau statusnya di{' '}
+          <Link to="/donasi" className="underline">
+            Donasiku
+          </Link>
+          .
+        </p>
+      )}
       {d && mode === 'disburse' && (
         <DisbursementForm driveId={d.id} balance={d.balance} onDone={done} />
       )}

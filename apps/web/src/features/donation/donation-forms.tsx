@@ -201,7 +201,13 @@ const donateSchema = z
   });
 
 /** US-22.2: report a transfer with its proof; SSD verifies it before it counts. */
-export function DonateForm({ driveId, onDone }: { driveId: string; onDone: () => void }) {
+export function DonateForm({
+  driveId,
+  onDone,
+}: {
+  driveId: string;
+  onDone: (sent?: boolean) => void;
+}) {
   const donate = useDonate(driveId);
   const [proof, setProof] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -226,7 +232,7 @@ export function DonateForm({ driveId, onDone }: { driveId: string; onDone: () =>
           setError(null);
           try {
             await donate.mutateAsync({ ...v, proof });
-            onDone();
+            onDone(true);
           } catch (err) {
             setError(donationErrorMessage(err));
           }
