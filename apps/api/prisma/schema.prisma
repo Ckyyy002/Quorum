@@ -157,6 +157,18 @@ enum InternalEventStatus {
   PUBLISHED
 }
 
+enum ProgramStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum ProgramRegistrationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
 enum PartnerKind {
   PERUSAHAAN
   KOMUNITAS
@@ -319,6 +331,9 @@ model User {
   internalEventsUpdated   InternalEvent[]       @relation("InternalEventUpdatedBy")
   eventRegistrations      EventRegistration[]
   partnersCreated         Partner[]             @relation("PartnerCreatedBy")
+  programsCreated         DevelopmentProgram[]  @relation("ProgramCreatedBy")
+  programsUpdated         DevelopmentProgram[]  @relation("ProgramUpdatedBy")
+  programRegistrations    ProgramRegistration[]
   partnersUpdated         Partner[]             @relation("PartnerUpdatedBy")
   alumniCreated           Alumnus[]             @relation("AlumnusCreatedBy")
   alumniUpdated           Alumnus[]             @relation("AlumnusUpdatedBy")
@@ -1222,4 +1237,85 @@ model RelationRequest {
 
   @@index([prokerId])
   @@index([status, deadline])
+}
+
+/// US-15.1: a Departemen SRD development program (pelatihan, kelas, mentoring) with sessions.
+model DevelopmentProgram {
+  id                   String        @id @default(uuid(7))
+  name                 String
+  description          String
+  /// Batch years that may register; empty = every batch.
+  targetBatches        Int[]
+  /// Null = no limit. Counts PENDING and ACCEPTED registrations.
+  quota                Int?
+  registrationOpensAt  DateTime
+  registrationClosesAt DateTime
+  /// Attendance % of all sessions needed to pass (1–100). Pass status is derived, never stored.
+  passThreshold        Int
+  /// Selective programs start registrations at PENDING; SRD accepts or rejects them.
+  selective            Boolean       @default(false)
+  status               ProgramStatus @default(DRAFT)
+  publishedAt          DateTime?
+  closedAt             DateTime?
+  createdById          String
+  updatedById          String
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  createdBy     User                  @relation("ProgramCreatedBy", fields: [createdById], references: [id])
+  updatedBy     User                  @relation("ProgramUpdatedBy", fields: [updatedById], references: [id])
+  sessions      ProgramSession[]
+  registrations ProgramRegistration[]
+
+  @@index([status, registrationOpensAt])
+}
+
+/// US-15.3: one meeting of a program, with the rotating QR attendance of meetings (US-7).
+model ProgramSession {
+  id             String   @id @default(uuid(7))
+  programId      String
+  title          String
+  startsAt       DateTime
+  endsAt         DateTime
+  place          String
+  attendanceOpen Boolean  @default(false)
+  qrSecret       String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  program     DevelopmentProgram  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  attendances SessionAttendance[]
+
+  @@index([programId, startsAt])
+}
+
+/// US-15.2: one row per person per program; cancelling deletes it.
+model ProgramRegistration {
+  id        String                    @id @default(uuid(7))
+  programId String
+  userId    String
+  status    ProgramRegistrationStatus
+  decidedAt DateTime?
+  createdAt DateTime                  @default(now())
+
+  program     DevelopmentProgram  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id])
+  attendances SessionAttendance[]
+
+  @@unique([programId, userId])
+  @@index([userId])
+}
+
+/// US-15.3: an accepted participant checked in to a session.
+model SessionAttendance {
+  id             String   @id @default(uuid(7))
+  sessionId      String
+  registrationId String
+  checkedInAt    DateTime @default(now())
+
+  session      ProgramSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  registration ProgramRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, registrationId])
+  @@index([registrationId])
 }
