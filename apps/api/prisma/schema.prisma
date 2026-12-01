@@ -143,6 +143,8 @@ enum AttachmentKind {
   PRODUCT_PHOTO
   /// Proof of a profit deposit to the HMTC treasury (US-19.4).
   DEPOSIT_PROOF
+  /// Signed MoU of a collaboration (US-21.3).
+  MOU
 }
 
 enum EventAudience {
@@ -153,6 +155,38 @@ enum EventAudience {
 enum InternalEventStatus {
   DRAFT
   PUBLISHED
+}
+
+enum PartnerKind {
+  PERUSAHAAN
+  KOMUNITAS
+  ORMAWA
+  INSTANSI
+  MEDIA_PARTNER
+}
+
+/// US-21.3 collaboration kinds; a relation request (US-21.4) asks for one of them.
+enum CollaborationKind {
+  SPONSORSHIP
+  MEDIA_PARTNER
+  PEMBICARA
+  KUNJUNGAN
+  MOU
+}
+
+enum CollaborationStatus {
+  PENJAJAKAN
+  NEGOSIASI
+  DISEPAKATI
+  SELESAI
+  BATAL
+}
+
+enum RelationRequestStatus {
+  DITERIMA
+  DIPROSES
+  TERPENUHI
+  TIDAK_TERPENUHI
 }
 
 enum StockReason {
@@ -245,45 +279,53 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  avatar                 FileAttachment?       @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
-  refreshTokens          RefreshToken[]
-  passwordResets         PasswordResetToken[]
-  memberships            Membership[]
-  checklistItemsDone     ChecklistItem[]
-  prokersCreated         Proker[]              @relation("ProkerCreatedBy")
-  prokersUpdated         Proker[]              @relation("ProkerUpdatedBy")
-  tasksCreated           Task[]                @relation("TaskCreatedBy")
-  tasksUpdated           Task[]                @relation("TaskUpdatedBy")
-  documentsAuthored      Document[]            @relation("DocumentAuthor")
-  documentsUpdated       Document[]            @relation("DocumentUpdatedBy")
-  adminApprovals         Document[]            @relation("DocumentAdminApprovedBy")
-  financeApprovals       Document[]            @relation("DocumentFinanceApprovedBy")
-  attachmentsUploaded    FileAttachment[]
-  approvalLogs           ApprovalLog[]
-  minutesAuthored        Minutes[]
-  spjUploaded            SpjItem[]             @relation("SpjUploadedBy")
-  evaluationsFilled      ProkerEvaluation[]    @relation("EvaluationFilledBy")
-  evaluationsUpdated     ProkerEvaluation[]    @relation("EvaluationUpdatedBy")
-  spjVerified            SpjItem[]             @relation("SpjVerifiedBy")
-  verifications          StudentVerification[] @relation("VerificationApplicant")
-  verificationsDecided   StudentVerification[] @relation("VerificationDecidedBy")
-  aspirations            Aspiration[]          @relation("AspirationAuthor")
-  aspirationResponses    AspirationResponse[]
-  competitionsCreated    Competition[]         @relation("CompetitionCreatedBy")
-  competitionsUpdated    Competition[]         @relation("CompetitionUpdatedBy")
-  communitiesCreated     Community[]           @relation("CommunityCreatedBy")
-  communitiesUpdated     Community[]           @relation("CommunityUpdatedBy")
-  communityEventsCreated CommunityEvent[]      @relation("CommunityEventCreatedBy")
-  communityEventsUpdated CommunityEvent[]      @relation("CommunityEventUpdatedBy")
-  productsCreated        Product[]             @relation("ProductCreatedBy")
-  productsUpdated        Product[]             @relation("ProductUpdatedBy")
-  stockMovements         StockMovement[]
-  salesRecorded          Sale[]                @relation("SaleCreatedBy")
-  salesCancelled         Sale[]                @relation("SaleCancelledBy")
-  profitDeposits         ProfitDeposit[]
-  internalEventsCreated  InternalEvent[]       @relation("InternalEventCreatedBy")
-  internalEventsUpdated  InternalEvent[]       @relation("InternalEventUpdatedBy")
-  eventRegistrations     EventRegistration[]
+  avatar                  FileAttachment?       @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  refreshTokens           RefreshToken[]
+  passwordResets          PasswordResetToken[]
+  memberships             Membership[]
+  checklistItemsDone      ChecklistItem[]
+  prokersCreated          Proker[]              @relation("ProkerCreatedBy")
+  prokersUpdated          Proker[]              @relation("ProkerUpdatedBy")
+  tasksCreated            Task[]                @relation("TaskCreatedBy")
+  tasksUpdated            Task[]                @relation("TaskUpdatedBy")
+  documentsAuthored       Document[]            @relation("DocumentAuthor")
+  documentsUpdated        Document[]            @relation("DocumentUpdatedBy")
+  adminApprovals          Document[]            @relation("DocumentAdminApprovedBy")
+  financeApprovals        Document[]            @relation("DocumentFinanceApprovedBy")
+  attachmentsUploaded     FileAttachment[]
+  approvalLogs            ApprovalLog[]
+  minutesAuthored         Minutes[]
+  spjUploaded             SpjItem[]             @relation("SpjUploadedBy")
+  evaluationsFilled       ProkerEvaluation[]    @relation("EvaluationFilledBy")
+  evaluationsUpdated      ProkerEvaluation[]    @relation("EvaluationUpdatedBy")
+  spjVerified             SpjItem[]             @relation("SpjVerifiedBy")
+  verifications           StudentVerification[] @relation("VerificationApplicant")
+  verificationsDecided    StudentVerification[] @relation("VerificationDecidedBy")
+  aspirations             Aspiration[]          @relation("AspirationAuthor")
+  aspirationResponses     AspirationResponse[]
+  competitionsCreated     Competition[]         @relation("CompetitionCreatedBy")
+  competitionsUpdated     Competition[]         @relation("CompetitionUpdatedBy")
+  communitiesCreated      Community[]           @relation("CommunityCreatedBy")
+  communitiesUpdated      Community[]           @relation("CommunityUpdatedBy")
+  communityEventsCreated  CommunityEvent[]      @relation("CommunityEventCreatedBy")
+  communityEventsUpdated  CommunityEvent[]      @relation("CommunityEventUpdatedBy")
+  productsCreated         Product[]             @relation("ProductCreatedBy")
+  productsUpdated         Product[]             @relation("ProductUpdatedBy")
+  stockMovements          StockMovement[]
+  salesRecorded           Sale[]                @relation("SaleCreatedBy")
+  salesCancelled          Sale[]                @relation("SaleCancelledBy")
+  profitDeposits          ProfitDeposit[]
+  internalEventsCreated   InternalEvent[]       @relation("InternalEventCreatedBy")
+  internalEventsUpdated   InternalEvent[]       @relation("InternalEventUpdatedBy")
+  eventRegistrations      EventRegistration[]
+  partnersCreated         Partner[]             @relation("PartnerCreatedBy")
+  partnersUpdated         Partner[]             @relation("PartnerUpdatedBy")
+  alumniCreated           Alumnus[]             @relation("AlumnusCreatedBy")
+  alumniUpdated           Alumnus[]             @relation("AlumnusUpdatedBy")
+  collaborationsCreated   Collaboration[]       @relation("CollaborationCreatedBy")
+  collaborationsUpdated   Collaboration[]       @relation("CollaborationUpdatedBy")
+  relationRequests        RelationRequest[]     @relation("RelationRequestRequester")
+  relationRequestsUpdated RelationRequest[]     @relation("RelationRequestUpdatedBy")
 }
 
 /// Only the hash is stored. All tokens issued from one login share a familyId, so reuse of a
@@ -441,17 +483,19 @@ model Proker {
   updatedAt       DateTime     @updatedAt
   deletedAt       DateTime?
 
-  department     Department              @relation(fields: [departmentId], references: [id])
-  biro           Biro?                   @relation(fields: [biroId], references: [id])
-  pic            Membership?             @relation(fields: [picMembershipId], references: [id])
-  createdBy      User?                   @relation("ProkerCreatedBy", fields: [createdById], references: [id])
-  updatedBy      User?                   @relation("ProkerUpdatedBy", fields: [updatedById], references: [id])
-  committee      ProkerCommitteeMember[]
-  checklistItems ChecklistItem[]
-  tasks          Task[]
-  documents      Document[]
-  meetings       Meeting[]
-  evaluation     ProkerEvaluation?
+  department       Department              @relation(fields: [departmentId], references: [id])
+  biro             Biro?                   @relation(fields: [biroId], references: [id])
+  pic              Membership?             @relation(fields: [picMembershipId], references: [id])
+  createdBy        User?                   @relation("ProkerCreatedBy", fields: [createdById], references: [id])
+  updatedBy        User?                   @relation("ProkerUpdatedBy", fields: [updatedById], references: [id])
+  committee        ProkerCommitteeMember[]
+  checklistItems   ChecklistItem[]
+  tasks            Task[]
+  documents        Document[]
+  meetings         Meeting[]
+  collaborations   Collaboration[]
+  relationRequests RelationRequest[]
+  evaluation       ProkerEvaluation?
 
   @@index([departmentId])
   @@index([status])
@@ -671,6 +715,7 @@ model FileAttachment {
   productPhoto        ProductPhoto?
   depositProof        ProfitDeposit?
   internalEventPoster InternalEvent?
+  mouOf               Collaboration?
 
   @@index([documentId])
 }
@@ -1077,4 +1122,104 @@ model EventRegistration {
 
   @@unique([eventId, userId])
   @@index([userId])
+}
+
+/// US-21.1: an organisation Departemen EA keeps in touch with. Contact data is read only by EA and BPH.
+model Partner {
+  id            String      @id @default(uuid(7))
+  name          String      @unique
+  kind          PartnerKind
+  contactPerson String
+  notes         String?
+  createdById   String
+  updatedById   String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  createdBy      User            @relation("PartnerCreatedBy", fields: [createdById], references: [id])
+  updatedBy      User            @relation("PartnerUpdatedBy", fields: [updatedById], references: [id])
+  collaborations Collaboration[]
+
+  @@index([kind])
+}
+
+/// US-21.2: an alumnus. `contact` is kept only while `consentToContact` is true.
+model Alumnus {
+  id               String   @id @default(uuid(7))
+  name             String
+  batchYear        Int
+  company          String?
+  position         String?
+  field            String?
+  consentToContact Boolean  @default(false)
+  contact          String?
+  createdById      String
+  updatedById      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  createdBy      User            @relation("AlumnusCreatedBy", fields: [createdById], references: [id])
+  updatedBy      User            @relation("AlumnusUpdatedBy", fields: [updatedById], references: [id])
+  collaborations Collaboration[]
+
+  @@index([batchYear])
+}
+
+/// US-21.3: a collaboration with exactly one partner or alumnus. "Ending soon" is derived from endDate, never stored.
+model Collaboration {
+  id          String              @id @default(uuid(7))
+  title       String
+  kind        CollaborationKind
+  status      CollaborationStatus @default(PENJAJAKAN)
+  partnerId   String?
+  alumnusId   String?
+  prokerId    String?
+  /// Rupiah; null when the collaboration has no money value.
+  value       Int?
+  /// Last day of the agreement, stored as 00:00 WIB (G10).
+  endDate     DateTime?
+  mouFileId   String?             @unique
+  createdById String
+  updatedById String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  partner   Partner?          @relation(fields: [partnerId], references: [id])
+  alumnus   Alumnus?          @relation(fields: [alumnusId], references: [id])
+  proker    Proker?           @relation(fields: [prokerId], references: [id])
+  mou       FileAttachment?   @relation(fields: [mouFileId], references: [id], onDelete: SetNull)
+  createdBy User              @relation("CollaborationCreatedBy", fields: [createdById], references: [id])
+  updatedBy User              @relation("CollaborationUpdatedBy", fields: [updatedById], references: [id])
+  requests  RelationRequest[]
+
+  @@index([status, endDate])
+  @@index([partnerId])
+  @@index([alumnusId])
+  @@index([prokerId])
+}
+
+/// US-21.4: a department asks EA for a relation (sponsor, speaker, …) for one of its proker.
+model RelationRequest {
+  id              String                @id @default(uuid(7))
+  prokerId        String
+  need            CollaborationKind
+  description     String
+  /// Needed by this WIB day, stored as 00:00 WIB (G10).
+  deadline        DateTime
+  status          RelationRequestStatus @default(DITERIMA)
+  /// EA's note on the latest status change.
+  response        String?
+  collaborationId String?
+  requesterId     String
+  updatedById     String
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  proker        Proker         @relation(fields: [prokerId], references: [id])
+  collaboration Collaboration? @relation(fields: [collaborationId], references: [id])
+  requester     User           @relation("RelationRequestRequester", fields: [requesterId], references: [id])
+  updatedBy     User           @relation("RelationRequestUpdatedBy", fields: [updatedById], references: [id])
+
+  @@index([prokerId])
+  @@index([status, deadline])
 }
