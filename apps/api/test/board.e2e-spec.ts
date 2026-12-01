@@ -138,6 +138,28 @@ describe('Live task board (e2e)', () => {
     await expect(heard).rejects.toThrow('no task.changed');
   });
 
+  it('leaves the previous board when the client opens another proker', async () => {
+    // Arrange
+    const other = await prisma.proker.create({
+      data: {
+        name: 'Techno Fair',
+        type: 'AGENDA_MENENGAH',
+        departmentId: (await prisma.proker.findUniqueOrThrow({ where: { id: prokerId } }))
+          .departmentId,
+      },
+    });
+    const viewer = await connect(staff.token);
+    await join(viewer, { prokerId });
+
+    // Act
+    expect(await join(viewer, { prokerId: other.id })).toEqual({ ok: true });
+
+    // Assert: a change on the first board no longer reaches it
+    const heard = next(viewer, 'task.changed', 300);
+    await createTask(kadep);
+    await expect(heard).rejects.toThrow('no task.changed');
+  });
+
   it('disconnects a client without a valid token', async () => {
     const noToken = await connect();
     const badToken = await connect('not-a-jwt');
