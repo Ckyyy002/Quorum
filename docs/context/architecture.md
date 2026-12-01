@@ -77,6 +77,7 @@ A failure is logged, never thrown: the request already succeeded.
 | `meeting.scheduled|updated|cancelled`, `minutes.published` | invitees except the organizer |
 | `verification.decided` | the applicant |
 | `aspiration.responded` | the author of a named aspiration (anonymous ones have nobody) |
+| `design.status-changed` | the requester when Creative Design moves it; the designer when the requester approves or asks for a revision |
 | `donation.decided` | the donor, anonymous ones too (verified / rejected with the reason) |
 | `program.registered` | the person who registered (confirmation; "menunggu seleksi" on a selective program) |
 | `program.registration-decided` | the participant (accepted / rejected) |
@@ -148,6 +149,11 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 - `POST /api/v1/internal-events/:id/registrations` — `internal-event:view` — US-20.2 register myself; 403 outside the audience, 409 closed / full / registered already (checked under `SELECT … FOR UPDATE` on the event row); `DELETE …/:id/registrations/me` — cancel until the deadline (409 after, 404 not registered)
 - `GET …/:id/registrations`, `POST …/:id/attendance/open|close`, `GET …/:id/attendance/token`, `GET …/:id/attendance/recap` — IA — US-20.3, open from 30 min before the start for a published event; tokens are the meeting HMAC tokens (`meeting/domain/attendance-rules`)
 - `POST /api/v1/internal-events/:id/check-in` — `internal-event:view` — `{token}`; 400 closed / invalid / expired, 403 not registered, 409 checked in already
+- `POST /api/v1/prokers/:id/design-requests` — PIC, executing biro leads, Kadep/Sekdep (`design:request`, scope `proker`) — US-23.1 multipart `{kind, brief, size, deadline}` + optional brief file (≤ 10 MB); 400 deadline under H+3. `GET …/prokers/:id/design-requests` — department, Creative Design, BPH (`design:view`)
+- `GET /api/v1/design-requests?status&kind&q&page` — Creative Design (`design:process`) queue, nearest deadline first; `GET /api/v1/me/design-requests` — mine; `GET /api/v1/design-designers` — Creative Design members to assign
+- `GET /api/v1/design-requests/:id`, `GET …/:id/brief|result` — requester, Creative Design, or `design:view` on the proker (403 otherwise); every row carries the viewer's `nextMoves`
+- `POST /api/v1/design-requests/:id/status` — `{status, note?, designerMembershipId?}`; the service picks the role (requester / Creative Design) and `moveProblem` answers 403 (other side's step), 400 (no designer, reason or revision note), 409 (no such step, third revision, no result yet, concurrent move); emits `design.status-changed`
+- `PUT /api/v1/design-requests/:id/result` — Creative Design — multipart file (≤ 10 MB) and/or `resultLink`, while ACCEPTED / IN_PROGRESS / REVISION (409 otherwise)
 - `POST /api/v1/donation-drives`, `PATCH …/:id` — Kadep/Sekdep SSD (`donation:manage`) — US-22.1 multipart + optional poster (≤ 2 MB); 400 period ends before it starts; 409 closed drive. `POST …/:id/close` — 409 closed already
 - `GET /api/v1/donation-drives?status&q&page`, `GET …/:id`, `GET …/:id/poster` — Mahasiswa TC + Admin (`donation:view`); every drive carries `collected`, `percent` (+ `disbursed`, `balance` on the detail)
 - `POST /api/v1/donation-drives/:id/donations` — `donation:view` — US-22.2 multipart `{amount, transferredOn, anonymous?, displayName?}` + required proof (JPG/PNG/PDF ≤ 2 MB, 413 above); 400 future transfer or missing name; 409 closed or outside the period. `GET /api/v1/me/donations` — Donasiku
@@ -236,9 +242,9 @@ Env (all defaulted): `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `W
 
 ## Authorization
 - Rules live in one table, `src/policy/domain/policy.ts` (`can(actor, action, scope)`), unit tested.
-- The actor also carries `verifiedStudent` (an APPROVED StudentVerification) and `membership.departmentCode`, so the
+- The actor also carries `verifiedStudent` (an APPROVED StudentVerification), `membership.departmentCode` and `membership.biroCode` (US-23), so the
   department services (EP-15 … 24) check "Mahasiswa TC" and "Fungsionaris <DEPT>" without new scope sources
-  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`), `internal-event:*` = `IA` (Kadep/Sekdep only for `internal-event:publish`), `donation:view` = Mahasiswa TC, `donation:verify` = `SSD`, `donation:manage` = Kadep/Sekdep `SSD`, `program:*` = `SRD` (Kadep/Sekdep only for `program:publish`), `relations:view` = `EA` + BPH, `relations:manage` = `EA`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
+  (`aspiration:manage` = department code `SW`, `competition:manage` = `RT`, `community:manage` = `STI`, `merch:*` = `EDD` (+ Sekjen Keu for `merch:report`, Kadep/Sekdep only for `merch:deposit`), `internal-event:*` = `IA` (Kadep/Sekdep only for `internal-event:publish`), `design:process` = Biro `CREATIVE_DESIGN` of `CMI` + Kadep/Sekdep CMI (`worksInCmiBiro`), `design:request` = D/B/P of the proker, `donation:view` = Mahasiswa TC, `donation:verify` = `SSD`, `donation:manage` = Kadep/Sekdep `SSD`, `program:*` = `SRD` (Kadep/Sekdep only for `program:publish`), `relations:view` = `EA` + BPH, `relations:manage` = `EA`; helpers `usesServices` and `worksIn`). Services that change what they return by role call
   `policy.actorFor()` + `can()` (e.g. `AspirationService.isSw`).
 - `@CheckPolicy('department:overview', 'department')` on a route: `PolicyGuard` loads the actor (user +
   active membership in the active period, fresh on every request) and, if a scope source is given, the
