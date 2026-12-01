@@ -33,10 +33,10 @@ every line. Prefer clear, explainable code over clever code.
 pnpm workspace monorepo.
 - `apps/api`: NestJS + TypeScript (strict), Prisma + PostgreSQL, @nestjs/jwt + Passport, argon2,
   class-validator, Multer + file-type, Nodemailer + Handlebars, @nestjs/schedule, @nestjs/swagger,
-  @nestjs/event-emitter. Tests: Jest + ts-jest + Supertest + @nestjs/testing.
+  @nestjs/event-emitter, Socket.IO (@nestjs/websockets, ADR-0007). Tests: Jest + ts-jest + Supertest + @nestjs/testing.
   CommonJS output (no `.js` in relative imports) on Node >= 24.9; Prisma 7 with `@prisma/adapter-pg`
   (ADR-0002, ADR-0003).
-- `apps/web`: React + Vite + TypeScript, React Router, TanStack Query, Axios, React Hook Form + Zod,
+- `apps/web`: React + Vite + TypeScript, React Router, TanStack Query, Axios, socket.io-client, React Hook Form + Zod,
   Tailwind + shadcn/ui.
 - Local infra: `docker compose up -d` (postgres :5434, postgres-test :5433, mailpit). Mailpit UI: http://localhost:8025
 
