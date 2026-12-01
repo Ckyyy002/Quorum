@@ -79,6 +79,11 @@ const MESSAGES = {
     body: `<p>Biro Sosial Media sudah memublikasikan desain proker <b>{{prokerName}}</b> di {{platform}}.</p>
 <p><a href="{{postLink}}">Lihat postingan</a></p>`,
   },
+  assessmentCreated: {
+    subject: 'Penilaian GDPF {{assessmentName}}: kamu menilai {{count}} orang',
+    body: `<p>Biro Personalia membuka penilaian <b>{{assessmentName}}</b> dari {{opens}} sampai {{lastDay}}.</p>
+<p>Kamu diminta mengisi penilaian 360 untuk {{count}} orang. Identitasmu tidak ditunjukkan kepada yang dinilai.</p>`,
+  },
   donationDecided: {
     subject: 'Donasi {{driveTitle}}: {{headline}}',
     body: `<p>Donasimu sebesar <b>{{amount}}</b> untuk <b>{{driveTitle}}</b> {{headline}}.</p>

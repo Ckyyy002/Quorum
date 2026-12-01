@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AspirationResponded } from '../aspiration/aspiration.events';
 import { DesignStatusChanged, PublicationPosted } from '../design/design.events';
+import { AssessmentCreated } from '../personalia/gdpf.events';
 import { DonationDecided } from '../donation/donation.events';
 import { ProgramRegistered, ProgramRegistrationDecided } from '../program/program.events';
 import { RelationRequestUpdated } from '../relations/relations.events';
@@ -143,6 +144,24 @@ export class NotificationListener {
         'publicationPosted',
         { prokerName: e.prokerName, platform: e.platform, postLink: e.postLink },
         `/desain/${e.designRequestId}`,
+      ),
+    );
+  }
+
+  /** US-24.2: every rater hears how many people they rate and when. */
+  @OnEvent(AssessmentCreated.event)
+  async onAssessmentCreated(e: AssessmentCreated) {
+    const common = {
+      assessmentName: e.assessmentName,
+      opens: formatDay(e.opensAt),
+      // closesAt is exclusive, so the last rating day is the day before it.
+      lastDay: formatDay(new Date(e.closesAt.getTime() - 86_400_000)),
+    };
+    await Promise.all(
+      e.raters.map((r) =>
+        this.safely(AssessmentCreated.event, () =>
+          this.notify([r], 'assessmentCreated', { ...common, count: r.count }, '/penilaian'),
+        ),
       ),
     );
   }

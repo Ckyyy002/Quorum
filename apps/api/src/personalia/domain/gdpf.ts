@@ -16,7 +16,10 @@ export type RaterRelation = (typeof RATER_RELATIONS)[number];
 export type AssessmentStatus = 'UPCOMING' | 'OPEN' | 'CLOSED';
 
 /** `closesAt` is exclusive (the day after the last WIB day). */
-export function assessmentStatus(a: { opensAt: Date; closesAt: Date }, now: Date): AssessmentStatus {
+export function assessmentStatus(
+  a: { opensAt: Date; closesAt: Date },
+  now: Date,
+): AssessmentStatus {
   if (now < a.opensAt) return 'UPCOMING';
   return now < a.closesAt ? 'OPEN' : 'CLOSED';
 }
@@ -130,7 +133,5 @@ export function ratingProblem(facts: {
     given.size === facts.indicatorIds.length &&
     given.size === facts.subjectiveIds.length &&
     facts.subjectiveIds.every((id) => given.has(id));
-  return exact
-    ? null
-    : { status: 400, message: 'Rate every active 360 indicator exactly once' };
+  return exact ? null : { status: 400, message: 'Rate every active 360 indicator exactly once' };
 }
