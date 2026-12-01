@@ -31,7 +31,7 @@
 | US-15 SRD programs | Done (PR #85) | 15.1–15.4 API + web; clicked through as Kadep SRD: draft, session, publish, QR on screen, participant list with pass badge; registration and check-in through the API (token from the QR endpoint), confirmation email in Mailpit |
 | US-22 SSD donations | Done (PR #86) | 22.1–22.5 API + web; clicked through: donation with proof as a student, verification by SSD staff (report, progress, balance), email in Mailpit; drive created through SQL (no Kadep SSD login in dev), disbursement form not clicked |
 | US-23 CMI | Done (PR #87, #88) | 23.1–23.2 design requests clicked through as Kadep CMI; 23.3–23.5 publications, social media calendar, engagement, documentation API + web, not yet clicked through in a browser |
-| US-24 Personalia GDPF | Done (PR #89, #90 + `feat/QRM-24-07-gdpf-appreciation`, PR open) | 24.1–24.8 API + web; not yet clicked through in a browser |
+| US-24 Personalia GDPF | Done (PR #89, #90, #91) | 24.1–24.8 API + web; not yet clicked through in a browser |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
@@ -39,8 +39,14 @@
 | US-20 IA internal events | Done (PR #82) | 20.1–20.3 API + web; not yet clicked through in a browser |
 | US-21 EA relations | Done (PR #83) | 21.1–21.4 API + web; clicked through: partner, collaboration (ending soon, status), request from the proker page as Kadep; EA status moves through the API with both emails in Mailpit |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
+| US-12 Audit log | Built (`feat/QRM-12-01-audit-log`, PR open) | 12.1 API + web; not yet clicked through in a browser |
+| US-11 Real-time board | Next (Socket.IO, decided by the user) | — |
 
 ## Done
+- US-12.1 (`feat/QRM-12-01-audit-log`): `AuditModule`; migration `audit_log` (AuditLog, enum AuditEntity);
+  `common/audit.events.ts` (`AuditRecorded`); `audit/domain/audit.ts` (`changes`: only changed fields, bookkeeping
+  columns dropped, dates as ISO); `snapshot(id)` on the proker, task and document repositories; rule `audit:view`;
+  `TaskService.remove` now takes the actor. Web: `/audit` (`features/audit`, menu "Log audit" for BPH + Admin).
 - US-24.7–24.8 (`feat/QRM-24-07-gdpf-appreciation`): migration `gdpf_appreciation` (Appreciation, enum
   AppreciationCategory, CHECK rank ≥ 1); `personalia/domain/appreciation.ts` (`rankAppreciation`); `ReportService`
   `myReports` (anonymous sorted comments), `ranking`, `confirm`, `latestAppreciation`; event `report.published` →
@@ -279,7 +285,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 957 tests): statements 99.41%, branches 87.81% (reported, not enforced), functions 99.87%, lines 99.84%.
+- api (Jest, unit + e2e, 969 tests): statements 99.42%, branches 87.81% (reported, not enforced), functions 99.87%, lines 99.84%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -445,6 +451,12 @@
   of its active indicators that have a score (360 = mean of every rater), an aspect the plain mean of its scored
   sub-values, the overall score the mean of the scored aspects, rounded to 2 decimals; a 1-on-1 day may not be in the
   future and is recorded with the recording Personalia member as PIC; reports send no email yet (24.7).
+- US-11/12 (decided by the user): US-11 uses Socket.IO; US-12 audits proker, tasks and documents, read by BPH + Admin.
+- US-12.1 (chosen, tell the user if wrong): audited writes are proker create/update/PIC assign/status/delete, task
+  create/update/status/delete and document create/update plus every workflow move (action = the workflow action, the
+  return note in `after`); checklist, committee, evaluation, RAB/SPJ, evidence and meeting next-action tasks are not
+  audited; an update that changed nothing is not written; a failed audit write is logged and never fails the request;
+  entries are append-only.
 - US-24.7–24.8 (decided by the user): Kawakabiro = Kabiro + Wakabiro in one top 3; confirming again recomputes and
   replaces the announced winners.
 - US-24.7–24.8 (chosen, tell the user if wrong): the best Staf is chosen per department and special biro (Asisten Biro
