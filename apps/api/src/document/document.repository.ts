@@ -157,6 +157,11 @@ export interface StepDone {
 export class DocumentRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** US-12.1: every column of the row (no relations), the before/after an audit entry is built from. */
+  snapshot(id: string) {
+    return this.prisma.document.findUnique({ where: { id } });
+  }
+
   findProker(prokerId: string) {
     return this.prisma.proker.findUniqueOrThrow({
       where: { id: prokerId },

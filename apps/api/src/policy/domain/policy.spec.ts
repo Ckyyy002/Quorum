@@ -734,3 +734,12 @@ describe('Personalia GDPF (US-24)', () => {
     expect(can({ userId: 'g', isAdmin: false, membership: null }, 'gdpf:rate')).toBe(false);
   });
 });
+
+describe('Audit log (US-12)', () => {
+  it('is read by BPH and the Admin only', () => {
+    expect(can(member('KETUA'), 'audit:view')).toBe(true);
+    expect(can(member('SEKJEN_KEUANGAN_1'), 'audit:view')).toBe(true);
+    expect(can({ userId: 'a', isAdmin: true, membership: null }, 'audit:view')).toBe(true);
+    expect(can(member('KEPALA_DEPARTEMEN'), 'audit:view')).toBe(false);
+  });
+});

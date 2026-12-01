@@ -88,6 +88,11 @@ type Written<T> = Promise<T | null>;
 export class ProkerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** US-12.1: every column of the row (no relations), the before/after an audit entry is built from. */
+  snapshot(id: string) {
+    return this.prisma.proker.findUnique({ where: { id } });
+  }
+
   /** Live, not cancelled proker of the active period with this event day, except `id` (US-8.5 AC4). */
   sameDay(id: string, eventDate: Date) {
     return this.prisma.proker.findMany({

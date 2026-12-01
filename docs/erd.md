@@ -690,6 +690,16 @@ erDiagram
   Float overall
   DateTime confirmedAt
 }
+"AuditLog" {
+  String id PK
+  String actorId FK
+  AuditEntity entity
+  String entityId
+  String action
+  Json before "nullable"
+  Json after "nullable"
+  DateTime createdAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -843,6 +853,7 @@ erDiagram
 "SemesterReport" }o--|| "Membership" : membership
 "Appreciation" }o--|| "Assessment" : assessment
 "Appreciation" }o--|| "Membership" : membership
+"AuditLog" }o--|| "User" : actor
 ```
 
 ### `User`
@@ -1826,3 +1837,18 @@ Properties as follows:
 - `rank`: 1-based place inside the category (STAFF: inside the department).
 - `overall`:
 - `confirmedAt`:
+
+### `AuditLog`
+
+US-12.1: who changed what. `before`/`after` hold only the fields that changed (null on create / delete side).
+
+Properties as follows:
+
+- `id`:
+- `actorId`:
+- `entity`:
+- `entityId`:
+- `action`: CREATE, UPDATE, ASSIGN, STATUS, DELETE, or a document workflow action (SUBMIT, APPROVE, …).
+- `before`:
+- `after`:
+- `createdAt`:

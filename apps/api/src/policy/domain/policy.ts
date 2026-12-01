@@ -413,6 +413,10 @@ const RULES = {
   /** US-8.5 AC3: every member sees proker events; meetings are filtered by seesAllMeetings / invitation. */
   'calendar:view': (actor: Actor) => actor.isAdmin || actor.membership !== null,
 
+  /** US-12.1 (decided by the user): BPH and the Admin read the audit log. */
+  'audit:view': (actor: Actor) =>
+    actor.isAdmin || BPH_GROUPS.includes(actor.membership?.roleGroup ?? ''),
+
   'tracker:view': (actor: Actor) =>
     actor.isAdmin ||
     ['KETUA', 'SEKJEN_BIDANG', 'SEKJEN_ADM', 'SEKJEN_KEU', 'DEPT_LEAD'].includes(
