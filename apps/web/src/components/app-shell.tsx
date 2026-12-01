@@ -6,6 +6,7 @@ import {
   CalendarRange,
   Palette,
   CalendarClock,
+  ClipboardCheck,
   PartyPopper,
   ClipboardList,
   FileText,
@@ -26,6 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { seesPublications } from '@/features/design/publication-api';
+import { isPersonalia } from '@/features/personalia/personalia-api';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import type { MyMembership } from '@/features/auth/auth-api';
@@ -134,6 +136,10 @@ export function AppShell() {
           )}
           {seesRelations(user) && <NavItem to="/relasi" icon={Handshake} label="Relasi" />}
           {user.membership && <NavItem to="/desain" icon={Palette} label="Desain CMI" />}
+          {user.membership && (
+            <NavItem to="/penilaian" icon={ClipboardCheck} label="Penilaian GDPF" />
+          )}
+          {isPersonalia(user) && <NavItem to="/personalia" icon={UserCog} label="Personalia" />}
           {seesPublications(user) && (
             <NavItem to="/publikasi" icon={CalendarClock} label="Jadwal publikasi" />
           )}
