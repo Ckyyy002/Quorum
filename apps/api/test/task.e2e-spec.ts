@@ -204,7 +204,8 @@ describe('Tasks (e2e)', () => {
         title: 'Rundown final',
         assignee: { id: staff.membershipId },
       });
-      expect(emit).toHaveBeenCalledTimes(1);
+      // Audit entries are emitted too; only task.assigned matters here.
+      expect(emit.mock.calls.filter(([name]) => name === 'task.assigned')).toHaveLength(1);
       expect(emit).toHaveBeenCalledWith(
         'task.assigned',
         expect.objectContaining({ assigneeMembershipId: staff.membershipId }),
