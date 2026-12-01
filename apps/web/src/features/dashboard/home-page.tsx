@@ -8,6 +8,7 @@ import { UpcomingCompetitionsCard } from '@/features/competition/upcoming-compet
 import { UpcomingInternalEventsCard } from '@/features/internal-event/upcoming-internal-events-card';
 import { OpenDrivesCard } from '@/features/donation/open-drives-card';
 import { MerchCard } from '@/features/merch/merch-card';
+import { AppreciationCard } from '@/features/personalia/appreciation';
 import { OpenProgramsCard } from '@/features/program/open-programs-card';
 import { TYPE_LABEL as DOCUMENT_TYPE_LABEL } from '@/features/document/document-api';
 import { DocumentStatusBadge } from '@/features/document/document-section';
@@ -63,6 +64,7 @@ export function HomePage() {
         </p>
       </div>
       {m && <Inbox />}
+      {m && <AppreciationCard />}
       {!m && !user.isAdmin && <VerificationCard verified={user.isMahasiswaTc} />}
       {!m && user.isMahasiswaTc && (
         <div className="grid gap-4 lg:grid-cols-2">

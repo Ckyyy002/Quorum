@@ -1,5 +1,6 @@
 import {
   Archive,
+  Award,
   BadgeCheck,
   Building2,
   CalendarDays,
@@ -140,6 +141,7 @@ export function AppShell() {
           {user.membership && (
             <NavItem to="/penilaian" icon={ClipboardCheck} label="Penilaian GDPF" />
           )}
+          {user.membership && <NavItem to="/laporanku" icon={Award} label="Laporanku" />}
           {isPersonalia(user) && <NavItem to="/personalia" icon={UserCog} label="Personalia" />}
           {readsReports(user) && (
             <NavItem to="/laporan-gdpf" icon={ScrollText} label="Laporan GDPF" />

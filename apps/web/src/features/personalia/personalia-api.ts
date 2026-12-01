@@ -254,3 +254,42 @@ export const useAddOneOnOne = (assessmentId: string, membershipId: string) =>
   );
 export const usePublishReport = (assessmentId: string, membershipId: string) =>
   useGdpfMutation(() => api.post(`${personPath(assessmentId, membershipId)}/report`));
+
+export type AppreciationCategory =
+  'STAFF' | 'BIRO_LEAD' | 'KEPALA_DEPARTEMEN' | 'SEKRETARIS_DEPARTEMEN';
+export const CATEGORY_LABEL: Record<AppreciationCategory, string> = {
+  STAFF: 'Staf terbaik per departemen/biro',
+  BIRO_LEAD: 'Kawakabiro terbaik',
+  KEPALA_DEPARTEMEN: 'Kepala Departemen terbaik',
+  SEKRETARIS_DEPARTEMEN: 'Sekretaris Departemen terbaik',
+};
+export interface Winner {
+  category: AppreciationCategory;
+  rank: number;
+  overall: number;
+  membership: Person;
+}
+export interface MyReport extends Omit<SemesterReport, 'membership'> {
+  comments: string[];
+  oneOnOnes: OneOnOne[];
+}
+
+export const useMyReports = () =>
+  useQuery({
+    queryKey: ['gdpf', 'my-reports'],
+    queryFn: async () => (await api.get<MyReport[]>('/me/gdpf-reports')).data,
+  });
+export const useRanking = (assessmentId: string) =>
+  useQuery({
+    queryKey: ['gdpf', 'ranking', assessmentId],
+    queryFn: async () =>
+      (await api.get<Winner[]>(`/assessments/${assessmentId}/appreciation`)).data,
+  });
+export const useLatestAppreciation = () =>
+  useQuery({
+    queryKey: ['gdpf', 'appreciation-latest'],
+    queryFn: async () =>
+      (await api.get<(Winner & { assessment: { name: string } })[]>('/appreciation/latest')).data,
+  });
+export const useConfirmAppreciation = (assessmentId: string) =>
+  useGdpfMutation(() => api.post(`/assessments/${assessmentId}/appreciation/confirm`));
