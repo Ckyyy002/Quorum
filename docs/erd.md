@@ -588,6 +588,32 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
+"Publication" {
+  String id PK
+  String designRequestId FK
+  SocialPlatform platform
+  String caption
+  DateTime scheduledAt
+  PublicationStatus status
+  String postLink "nullable"
+  DateTime postedAt "nullable"
+  Int reach "nullable"
+  Int likes "nullable"
+  Int comments "nullable"
+  String requesterId FK
+  DateTime createdAt
+  DateTime updatedAt
+}
+"Documentation" {
+  String id PK
+  String prokerId FK
+  String designRequestId FK "nullable"
+  String title
+  String fileId FK,UK "nullable"
+  String videoLink "nullable"
+  String uploadedById FK
+  DateTime createdAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -718,6 +744,12 @@ erDiagram
 "DesignRequest" }o--|| "User" : requester
 "DesignRequest" |o--o| "FileAttachment" : briefFile
 "DesignRequest" |o--o| "FileAttachment" : resultFile
+"Publication" }o--|| "DesignRequest" : designRequest
+"Publication" }o--|| "User" : requester
+"Documentation" }o--|| "Proker" : proker
+"Documentation" }o--o| "DesignRequest" : designRequest
+"Documentation" |o--o| "FileAttachment" : file
+"Documentation" }o--|| "User" : uploadedBy
 ```
 
 ### `User`
@@ -1543,3 +1575,40 @@ Properties as follows:
 - `requesterId`:
 - `createdAt`:
 - `updatedAt`:
+
+### `Publication`
+
+US-23.3, 23.4: an approved design queued for Biro Sosial Media. At most one live (not cancelled) publication per
+design and platform: a hand-written partial unique index in the migration.
+
+Properties as follows:
+
+- `id`:
+- `designRequestId`:
+- `platform`:
+- `caption`:
+- `scheduledAt`:
+- `status`:
+- `postLink`:
+- `postedAt`:
+- `reach`: Engagement recorded after posting (US-23.4), for the publication-product evaluation.
+- `likes`:
+- `comments`:
+- `requesterId`:
+- `createdAt`:
+- `updatedAt`:
+
+### `Documentation`
+
+US-23.5: one documentation item of a proker (optionally of one design request): a photo or a video link.
+
+Properties as follows:
+
+- `id`:
+- `prokerId`:
+- `designRequestId`:
+- `title`:
+- `fileId`:
+- `videoLink`:
+- `uploadedById`:
+- `createdAt`:
