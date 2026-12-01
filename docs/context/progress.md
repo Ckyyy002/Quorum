@@ -29,7 +29,8 @@
 | US-10 Reminders | Done (#11) | 10.1 daily digest (tasks, checklist, document deadlines, SPJ H+5) + 10.2 minutes reminder |
 | US-14 Mahasiswa TC | Done (PR #76, #84) | 14.1–14.3 API + web, clicked through. The home has every department card |
 | US-15 SRD programs | Done (PR #85) | 15.1–15.4 API + web; clicked through as Kadep SRD: draft, session, publish, QR on screen, participant list with pass badge; registration and check-in through the API (token from the QR endpoint), confirmation email in Mailpit |
-| US-22 SSD donations | Built (`feat/QRM-22-01-ssd-donations`, PR open) | 22.1–22.5 API + web; clicked through: donation with proof as a student, verification by SSD staff (report, progress, balance), email in Mailpit; drive created through SQL (no Kadep SSD login in dev), disbursement form not clicked |
+| US-22 SSD donations | Done (PR #86) | 22.1–22.5 API + web; clicked through: donation with proof as a student, verification by SSD staff (report, progress, balance), email in Mailpit; drive created through SQL (no Kadep SSD login in dev), disbursement form not clicked |
+| US-23 CMI | 23.1–23.2 built (`feat/QRM-23-01-design-requests`, PR open); 23.3–23.5 next PR | Design requests API + web; clicked through as Kadep CMI (requester and Creative Design at once): request, accept with a designer, start, upload, send for approval, ask a revision; emails in Mailpit |
 | US-16 SW aspirations | Done (PR #78) | 16.1–16.4 API + web; not yet clicked through in a browser |
 | US-17 RT competitions | Done (PR #79) | 17.1–17.3 API + web; not yet clicked through in a browser |
 | US-18 STI communities | Done (PR #80) | 18.1–18.3 API + web; not yet clicked through in a browser |
@@ -39,6 +40,15 @@
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
 
 ## Done
+- US-23.1–23.2 (`feat/QRM-23-01-design-requests`): `DesignModule`; migration `design_requests` (DesignRequest, enums
+  DesignKind/DesignStatus, AttachmentKind DESIGN_BRIEF/DESIGN_RESULT, CHECK revisions 0–2; trgm DROP INDEX lines
+  removed); `design/domain/design.ts` (one `MOVES` table from → to → role, `nextMoves`, `moveProblem` with 400/403/409,
+  `deadlineProblem` H+3); `Actor.membership.biroCode` (from the policy repository) and `worksInCmiBiro`; rules
+  `design:request|process|view`; status moves are conditional updates; event `design.status-changed` → template
+  `designStatusChanged`. The seed `--with-structure` creates CMI biros `CREATIVE_DESIGN` and `SOSIAL_MEDIA` (created
+  by SQL in the dev DB). Web: `features/design` (`/desain` queue + Permintaanku, `/desain/:id` with the API's
+  `nextMoves` as buttons, result upload; `ProkerDesignSection` on the proker page; menu "Desain CMI"). QA account
+  `qa5-designer` (Staff, Biro Creative Design) in the dev DB only.
 - US-22 (`feat/QRM-22-01-ssd-donations`): `DonationModule` (controllers `/donation-drives`, `/donations`,
   `/me/donations`, `/disbursements`); migration `ssd_donations` (DonationDrive, Donation, Disbursement, enums
   DriveStatus/DonationStatus, AttachmentKind DONATION_PROOF/DISBURSEMENT_PROOF, CHECKs on amounts, target and period;
@@ -239,7 +249,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 843 tests): statements 99.32%, branches 87.81% (reported, not enforced), functions 99.85%, lines 99.81%.
+- api (Jest, unit + e2e, 866 tests): statements 99.33%, branches 87.78% (reported, not enforced), functions 99.85%, lines 99.81%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -247,7 +257,7 @@
 1. Click US-16 … 20 through in a browser (aspirations with SW respond/hide; RT competitions; STI communities + events;
    EDD product with variants, sale, oversell 409, cancel, report, deposit as Kadep EDD; IA event draft → publish →
    register → QR check-in → recap); US-21 still unclicked: alumni consent, MoU upload, EA status buttons in the web.
-2. Continue with the next department service: US-23 CMI (#26), then US-24 Personalia (#27).
+2. US-23 PR 2: publication requests to Biro Sosial Media, schedule calendar, POSTED + engagement, documentation (23.3–23.5); then US-24 Personalia (#27).
 3. Still not clicked: US-3 and the kesekjenan editor as Admin/Kabiro/Sekjen Bidang/Guest, meeting reschedule and cancel,
    SPJ verify/return (needs a proker whose event day has passed), the archive page (needs a past period).
 4. Record the demo video (deadline 21 Dec); the QA data from 29 Nov (SSD proker, meeting, archived proposal) can be reused.
@@ -382,6 +392,15 @@
   reopen; disbursement proofs are required and public (image or PDF ≤ 10 MB); the target and period can change while
   the drive is OPEN; donations cannot be cancelled or deleted; the transfer date cannot be in the future but may be
   before the drive started; the anonymous donor also gets the decision email.
+
+- US-23 (decided by the user): CMI work goes by biro code — Biro `CREATIVE_DESIGN` designs, Biro `SOSIAL_MEDIA` posts
+  (PR 2), plus the Kadep/Sekdep CMI for both; the deadline is at least H+3; any Creative Design member accepts and
+  assigns the designer (a Creative Design member); US-23 ships in two PRs.
+- US-23 (chosen, tell the user if wrong): the requester is the person who filed it (not every D/B/P of the proker) and
+  only they approve or ask a revision; a revision needs a 10-character note; REJECTED is possible only before the work
+  starts (SUBMITTED / ACCEPTED); the result may be a file, a link or both and can be replaced while working; one brief
+  attachment per request (`shortcut:` none — a second file can go in the brief as a link); CMI emails go to the
+  requester, requester decisions to the designer.
 
 ## Open questions / blockers
 - (none)

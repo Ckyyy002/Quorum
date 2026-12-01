@@ -22,7 +22,10 @@ export class PolicyRepository {
   async findActorMembership(userId: string): Promise<ActorMembership | null> {
     const m = await this.prisma.membership.findFirst({
       where: { userId, endedAt: null, period: { isActive: true } },
-      include: { department: { select: { kesekjenanId: true, code: true } } },
+      include: {
+        department: { select: { kesekjenanId: true, code: true } },
+        biro: { select: { code: true } },
+      },
     });
     if (!m) return null;
 
@@ -35,6 +38,7 @@ export class PolicyRepository {
       departmentId: m.departmentId,
       departmentCode: m.department?.code ?? null,
       biroId: m.biroId,
+      biroCode: m.biro?.code ?? null,
       coversKesekjenanId: m.coversKesekjenanId,
     };
   }

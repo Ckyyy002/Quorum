@@ -641,3 +641,45 @@ describe('SSD donations (US-22)', () => {
     );
   });
 });
+
+describe('CMI design requests (US-23)', () => {
+  const proker = { periodActive: true, departmentId: 'd1', biroId: 'b1', picMembershipId: 'pic' };
+  const cmi = (position: Position, biroCode: string | null) =>
+    member(position, { departmentCode: 'CMI', departmentId: 'cmi', biroCode });
+
+  it('lets the PIC, the executing biro leads and the Kadep/Sekdep request, not other staff', () => {
+    expect(can(member('STAFF', { id: 'pic', departmentId: 'd1' }), 'design:request', proker)).toBe(
+      true,
+    );
+    expect(can(member('WAKIL_KEPALA_BIRO', { biroId: 'b1' }), 'design:request', proker)).toBe(true);
+    expect(
+      can(member('SEKRETARIS_DEPARTEMEN', { departmentId: 'd1' }), 'design:request', proker),
+    ).toBe(true);
+    expect(can(member('STAFF', { departmentId: 'd1' }), 'design:request', proker)).toBe(false);
+    expect(
+      can(member('KEPALA_DEPARTEMEN', { departmentId: 'd1' }), 'design:request', {
+        ...proker,
+        periodActive: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('gives the work to Biro Creative Design and the Kadep/Sekdep CMI only', () => {
+    expect(can(cmi('STAFF', 'CREATIVE_DESIGN'), 'design:process')).toBe(true);
+    expect(can(cmi('KEPALA_DEPARTEMEN', null), 'design:process')).toBe(true);
+    expect(can(cmi('STAFF', 'SOSIAL_MEDIA'), 'design:process')).toBe(false);
+    expect(
+      can(
+        member('STAFF', { departmentCode: 'SRD', biroCode: 'CREATIVE_DESIGN' }),
+        'design:process',
+      ),
+    ).toBe(false);
+  });
+
+  it('shows a proker requests to its department, Creative Design and BPH', () => {
+    expect(can(member('STAFF', { departmentId: 'd1' }), 'design:view', proker)).toBe(true);
+    expect(can(cmi('STAFF', 'CREATIVE_DESIGN'), 'design:view', proker)).toBe(true);
+    expect(can(member('KETUA'), 'design:view', proker)).toBe(true);
+    expect(can(member('STAFF', { departmentId: 'd2' }), 'design:view', proker)).toBe(false);
+  });
+});

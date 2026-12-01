@@ -69,6 +69,11 @@ const MESSAGES = {
     body: `<p>Departemen SW menanggapi aspirasimu <b>{{title}}</b>: {{headline}}.</p>
 <p>Tanggapan: {{response}}</p>`,
   },
+  designStatusChanged: {
+    subject: 'Desain {{prokerName}}: {{headline}}',
+    body: `<p>Permintaan desain untuk proker <b>{{prokerName}}</b> {{headline}}.</p>
+{{#if note}}<p>Catatan: {{note}}</p>{{/if}}`,
+  },
   donationDecided: {
     subject: 'Donasi {{driveTitle}}: {{headline}}',
     body: `<p>Donasimu sebesar <b>{{amount}}</b> untuk <b>{{driveTitle}}</b> {{headline}}.</p>

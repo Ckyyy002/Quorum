@@ -149,6 +149,10 @@ enum AttachmentKind {
   DONATION_PROOF
   /// Proof of a donation drive disbursement (US-22.4).
   DISBURSEMENT_PROOF
+  /// Brief attachment of a design request (US-23.1).
+  DESIGN_BRIEF
+  /// The finished design uploaded by CMI (US-23.2).
+  DESIGN_RESULT
 }
 
 enum EventAudience {
@@ -170,6 +174,24 @@ enum ProgramStatus {
 enum ProgramRegistrationStatus {
   PENDING
   ACCEPTED
+  REJECTED
+}
+
+enum DesignKind {
+  FEED
+  STORY
+  BANNER
+  VIDEO
+  LAINNYA
+}
+
+enum DesignStatus {
+  SUBMITTED
+  ACCEPTED
+  IN_PROGRESS
+  AWAITING_APPROVAL
+  REVISION
+  DONE
   REJECTED
 }
 
@@ -354,6 +376,7 @@ model User {
   donations               Donation[]            @relation("DonationDonor")
   donationsDecided        Donation[]            @relation("DonationDecidedBy")
   disbursements           Disbursement[]
+  designRequests          DesignRequest[]       @relation("DesignRequester")
   partnersUpdated         Partner[]             @relation("PartnerUpdatedBy")
   alumniCreated           Alumnus[]             @relation("AlumnusCreatedBy")
   alumniUpdated           Alumnus[]             @relation("AlumnusUpdatedBy")
@@ -491,6 +514,7 @@ model Membership {
   meetingsOrganized Meeting[]
   invitations       Invitation[]
   attendances       Attendance[]
+  designsAssigned   DesignRequest[]         @relation("DesignDesigner")
 
   @@index([periodId])
   @@index([departmentId])
@@ -530,6 +554,7 @@ model Proker {
   meetings         Meeting[]
   collaborations   Collaboration[]
   relationRequests RelationRequest[]
+  designRequests   DesignRequest[]
   evaluation       ProkerEvaluation?
 
   @@index([departmentId])
@@ -754,6 +779,8 @@ model FileAttachment {
   drivePosterOf       DonationDrive?
   donationProofOf     Donation?
   disbursementProofOf Disbursement?
+  designBriefOf       DesignRequest?  @relation("DesignBrief")
+  designResultOf      DesignRequest?  @relation("DesignResult")
 
   @@index([documentId])
 }
@@ -1415,4 +1442,39 @@ model Disbursement {
   proof     FileAttachment @relation(fields: [proofFileId], references: [id])
 
   @@index([driveId])
+}
+
+/// US-23.1, 23.2: a proker asks Biro Creative Design (CMI) for a design.
+model DesignRequest {
+  id                   String       @id @default(uuid(7))
+  prokerId             String
+  kind                 DesignKind
+  brief                String
+  /// Free text, e.g. "1080×1350 PNG" or "60 s 9:16 MP4".
+  size                 String
+  /// Needed by this WIB day (00:00 WIB), at least 3 days after the request.
+  deadline             DateTime
+  status               DesignStatus @default(SUBMITTED)
+  /// Revisions asked so far; at most 2.
+  revisions            Int          @default(0)
+  /// Why CMI rejected, or what the requester wants changed (latest).
+  note                 String?
+  briefFileId          String?      @unique
+  resultFileId         String?      @unique
+  /// For a video or a large file: where the result lives.
+  resultLink           String?
+  designerMembershipId String?
+  requesterId          String
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  proker     Proker          @relation(fields: [prokerId], references: [id])
+  designer   Membership?     @relation("DesignDesigner", fields: [designerMembershipId], references: [id])
+  requester  User            @relation("DesignRequester", fields: [requesterId], references: [id])
+  briefFile  FileAttachment? @relation("DesignBrief", fields: [briefFileId], references: [id], onDelete: SetNull)
+  resultFile FileAttachment? @relation("DesignResult", fields: [resultFileId], references: [id], onDelete: SetNull)
+
+  @@index([status, deadline])
+  @@index([prokerId])
+  @@index([requesterId])
 }
