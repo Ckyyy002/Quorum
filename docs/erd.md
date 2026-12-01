@@ -614,6 +614,46 @@ erDiagram
   String uploadedById FK
   DateTime createdAt
 }
+"GdpfSubValue" {
+  String id PK
+  GdpfAspect aspect
+  String name UK
+  Int sortOrder
+  DateTime createdAt
+}
+"GdpfIndicator" {
+  String id PK
+  String subValueId FK
+  String label
+  IndicatorKind kind
+  Int weight
+  Boolean active
+  DateTime createdAt
+}
+"Assessment" {
+  String id PK
+  String periodId FK
+  String name UK
+  DateTime opensAt
+  DateTime closesAt
+  DateTime createdAt
+}
+"RaterAssignment" {
+  String id PK
+  String assessmentId FK
+  String raterMembershipId FK
+  String rateeMembershipId FK
+  RaterRelation relation
+  DateTime createdAt
+}
+"Rating" {
+  String id PK
+  String assignmentId FK
+  String indicatorId FK
+  Int score
+  String comment "nullable"
+  DateTime updatedAt
+}
 "User" |o--o| "FileAttachment" : avatar
 "RefreshToken" }o--|| "User" : user
 "PasswordResetToken" }o--|| "User" : user
@@ -750,6 +790,13 @@ erDiagram
 "Documentation" }o--o| "DesignRequest" : designRequest
 "Documentation" |o--o| "FileAttachment" : file
 "Documentation" }o--|| "User" : uploadedBy
+"GdpfIndicator" }o--|| "GdpfSubValue" : subValue
+"Assessment" }o--|| "Period" : period
+"RaterAssignment" }o--|| "Assessment" : assessment
+"RaterAssignment" }o--|| "Membership" : rater
+"RaterAssignment" }o--|| "Membership" : ratee
+"Rating" }o--|| "RaterAssignment" : assignment
+"Rating" }o--|| "GdpfIndicator" : indicator
 ```
 
 ### `User`
@@ -1612,3 +1659,68 @@ Properties as follows:
 - `videoLink`:
 - `uploadedById`:
 - `createdAt`:
+
+### `GdpfSubValue`
+
+US-24.1: a GDPF sub-value under one of the four aspects. Biro Personalia names them (the seed adds placeholders).
+
+Properties as follows:
+
+- `id`:
+- `aspect`:
+- `name`:
+- `sortOrder`: Display order inside the aspect.
+- `createdAt`:
+
+### `GdpfIndicator`
+
+US-24.1: what a sub-value is measured by. Locked (409) while an assessment is open; retired with `active`.
+
+Properties as follows:
+
+- `id`:
+- `subValueId`:
+- `label`:
+- `kind`:
+- `weight`: Relative weight inside the sub-value (1–100, CHECK).
+- `active`:
+- `createdAt`:
+
+### `Assessment`
+
+US-24.2: a semester assessment of one cabinet period. Open from `opensAt` until `closesAt` (both 00:00 WIB).
+
+Properties as follows:
+
+- `id`:
+- `periodId`:
+- `name`:
+- `opensAt`:
+- `closesAt`: Exclusive: the day after the last WIB day.
+- `createdAt`:
+
+### `RaterAssignment`
+
+US-24.2: who rates whom in an assessment. The rater is never shown to the person rated (US-24.3).
+
+Properties as follows:
+
+- `id`:
+- `assessmentId`:
+- `raterMembershipId`:
+- `rateeMembershipId`:
+- `relation`:
+- `createdAt`:
+
+### `Rating`
+
+US-24.3: one 1–5 score (CHECK) for one subjective indicator.
+
+Properties as follows:
+
+- `id`:
+- `assignmentId`:
+- `indicatorId`:
+- `score`:
+- `comment`:
+- `updatedAt`:

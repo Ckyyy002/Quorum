@@ -710,3 +710,19 @@ describe('CMI design requests (US-23)', () => {
     expect(can(member('STAFF', { departmentId: 'd2' }), 'documentation:view', proker)).toBe(false);
   });
 });
+
+describe('Personalia GDPF (US-24)', () => {
+  it('lets Biro Personalia and the Sekjen Bidang who leads it manage the assessment', () => {
+    expect(can(member('ASISTEN_BIRO', { departmentCode: 'PERSONALIA' }), 'gdpf:manage')).toBe(true);
+    expect(
+      can(member('SEKJEN_BIDANG', { ledSpecialBiroCodes: ['PERSONALIA'] }), 'gdpf:manage'),
+    ).toBe(true);
+    expect(can(member('SEKJEN_BIDANG', { ledSpecialBiroCodes: [] }), 'gdpf:manage')).toBe(false);
+    expect(can(member('KETUA'), 'gdpf:manage')).toBe(false);
+  });
+
+  it('lets every functionary rate, but not a Guest', () => {
+    expect(can(member('STAFF'), 'gdpf:rate')).toBe(true);
+    expect(can({ userId: 'g', isAdmin: false, membership: null }, 'gdpf:rate')).toBe(false);
+  });
+});

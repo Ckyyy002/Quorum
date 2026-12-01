@@ -25,6 +25,9 @@ export class PolicyRepository {
       include: {
         department: { select: { kesekjenanId: true, code: true } },
         biro: { select: { code: true } },
+        kesekjenan: {
+          select: { departments: { where: { kind: 'SPECIAL_BIRO' }, select: { code: true } } },
+        },
       },
     });
     if (!m) return null;
@@ -40,6 +43,7 @@ export class PolicyRepository {
       biroId: m.biroId,
       biroCode: m.biro?.code ?? null,
       coversKesekjenanId: m.coversKesekjenanId,
+      ledSpecialBiroCodes: m.kesekjenan?.departments.map((d) => d.code) ?? [],
     };
   }
 

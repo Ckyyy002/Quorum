@@ -3,6 +3,7 @@ import * as argon2 from 'argon2';
 import { existsSync } from 'node:fs';
 import { AppModule } from './app.module';
 import { OrgService } from './org/org.service';
+import { GdpfService } from './personalia/gdpf.service';
 import { UsersRepository } from './users/users.repository';
 
 /**
@@ -41,7 +42,10 @@ async function seed(): Promise<void> {
     });
     console.log(`Admin ready: ${admin.email}`);
 
-    if (process.argv.includes('--with-structure')) await seedKabinet(app.get(OrgService));
+    if (process.argv.includes('--with-structure')) {
+      await seedKabinet(app.get(OrgService));
+      await seedGdpf(app.get(GdpfService));
+    }
   } finally {
     await app.close();
   }
@@ -92,3 +96,24 @@ seed().catch((e: unknown) => {
   console.error(e instanceof Error ? e.message : e);
   process.exit(1);
 });
+
+/**
+ * US-24.1 (decided by the user): Biro Personalia names the 11 GDPF sub-values in the app; the seed only adds
+ * placeholders spread over the four aspects so the forms have something to show.
+ */
+async function seedGdpf(gdpf: GdpfService): Promise<void> {
+  if ((await gdpf.subValues()).length > 0) return;
+  const perAspect = { PENDIDIKAN: 3, KESEJAHTERAAN: 3, HARMONIS: 3, SUPORTIF: 2 } as const;
+  let n = 0;
+  for (const [aspect, count] of Object.entries(perAspect)) {
+    for (let i = 1; i <= count; i++) {
+      n++;
+      await gdpf.createSubValue({
+        aspect: aspect as keyof typeof perAspect,
+        name: `Sub-nilai ${n} (ganti nama)`,
+        sortOrder: i,
+      });
+    }
+  }
+  console.log('11 placeholder GDPF sub-values created; Biro Personalia renames them in the app.');
+}

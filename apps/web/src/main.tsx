@@ -18,6 +18,8 @@ import { ProductPage } from '@/features/merch/product-page';
 import { CompetitionsPage } from '@/features/competition/competitions-page';
 import { DesignRequestPage, DesignRequestsPage } from '@/features/design/design-pages';
 import { PublicationsPage } from '@/features/design/publication-pages';
+import { PersonaliaPage } from '@/features/personalia/personalia-page';
+import { RatingPage } from '@/features/personalia/rating-page';
 import { DonationsPage } from '@/features/donation/donations-page';
 import { DrivePage } from '@/features/donation/drive-page';
 import { ProgramPage } from '@/features/program/program-page';
@@ -90,6 +92,8 @@ const router = createBrowserRouter([
           { path: '/desain', element: <DesignRequestsPage /> },
           { path: '/desain/:id', element: <DesignRequestPage /> },
           { path: '/publikasi', element: <PublicationsPage /> },
+          { path: '/personalia', element: <PersonaliaPage /> },
+          { path: '/penilaian', element: <RatingPage /> },
           { path: '/donasi', element: <DonationsPage /> },
           { path: '/donasi/:id', element: <DrivePage /> },
           { path: '/program', element: <ProgramsPage /> },

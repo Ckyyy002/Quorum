@@ -210,6 +210,25 @@ enum PublicationStatus {
   CANCELLED
 }
 
+enum GdpfAspect {
+  PENDIDIKAN
+  KESEJAHTERAAN
+  HARMONIS
+  SUPORTIF
+}
+
+enum IndicatorKind {
+  SUBJECTIVE_360
+  OBJECTIVE
+}
+
+/// How the rater stands to the person rated (US-24.2).
+enum RaterRelation {
+  SUPERIOR
+  PEER
+  REPORT
+}
+
 enum DriveStatus {
   OPEN
   CLOSED
@@ -448,6 +467,7 @@ model Period {
   kesekjenan  Kesekjenan[]
   departments Department[]
   memberships Membership[]
+  assessments Assessment[]
   meetings    Meeting[]
 }
 
@@ -532,6 +552,8 @@ model Membership {
   invitations       Invitation[]
   attendances       Attendance[]
   designsAssigned   DesignRequest[]         @relation("DesignDesigner")
+  ratingsGiven      RaterAssignment[]       @relation("Rater")
+  ratingsReceived   RaterAssignment[]       @relation("Ratee")
 
   @@index([periodId])
   @@index([departmentId])
@@ -1543,4 +1565,82 @@ model Documentation {
   uploadedBy    User            @relation("DocumentationUploader", fields: [uploadedById], references: [id])
 
   @@index([prokerId, createdAt])
+}
+
+/// US-24.1: a GDPF sub-value under one of the four aspects. Biro Personalia names them (the seed adds placeholders).
+model GdpfSubValue {
+  id         String          @id @default(uuid(7))
+  aspect     GdpfAspect
+  name       String          @unique
+  /// Display order inside the aspect.
+  sortOrder  Int             @default(0)
+  createdAt  DateTime        @default(now())
+  indicators GdpfIndicator[]
+}
+
+/// US-24.1: what a sub-value is measured by. Locked (409) while an assessment is open; retired with `active`.
+model GdpfIndicator {
+  id         String        @id @default(uuid(7))
+  subValueId String
+  label      String
+  kind       IndicatorKind
+  /// Relative weight inside the sub-value (1–100, CHECK).
+  weight     Int
+  active     Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+
+  subValue GdpfSubValue @relation(fields: [subValueId], references: [id])
+  ratings  Rating[]
+
+  @@index([subValueId])
+}
+
+/// US-24.2: a semester assessment of one cabinet period. Open from `opensAt` until `closesAt` (both 00:00 WIB).
+model Assessment {
+  id        String   @id @default(uuid(7))
+  periodId  String
+  name      String   @unique
+  opensAt   DateTime
+  /// Exclusive: the day after the last WIB day.
+  closesAt  DateTime
+  createdAt DateTime @default(now())
+
+  period      Period            @relation(fields: [periodId], references: [id])
+  assignments RaterAssignment[]
+
+  @@index([closesAt])
+}
+
+/// US-24.2: who rates whom in an assessment. The rater is never shown to the person rated (US-24.3).
+model RaterAssignment {
+  id                String        @id @default(uuid(7))
+  assessmentId      String
+  raterMembershipId String
+  rateeMembershipId String
+  relation          RaterRelation
+  createdAt         DateTime      @default(now())
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  rater      Membership @relation("Rater", fields: [raterMembershipId], references: [id])
+  ratee      Membership @relation("Ratee", fields: [rateeMembershipId], references: [id])
+  ratings    Rating[]
+
+  @@unique([assessmentId, raterMembershipId, rateeMembershipId])
+  @@index([raterMembershipId])
+  @@index([rateeMembershipId])
+}
+
+/// US-24.3: one 1–5 score (CHECK) for one subjective indicator.
+model Rating {
+  id           String   @id @default(uuid(7))
+  assignmentId String
+  indicatorId  String
+  score        Int
+  comment      String?
+  updatedAt    DateTime @updatedAt
+
+  assignment RaterAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  indicator  GdpfIndicator   @relation(fields: [indicatorId], references: [id])
+
+  @@unique([assignmentId, indicatorId])
 }
