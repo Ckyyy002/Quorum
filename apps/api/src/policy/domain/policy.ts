@@ -2,6 +2,7 @@ import { SW_DEPARTMENT_CODE } from '../../aspiration/domain/aspiration';
 import { STI_DEPARTMENT_CODE } from '../../community/domain/community';
 import { RT_DEPARTMENT_CODE } from '../../competition/domain/competition';
 import { IA_DEPARTMENT_CODE } from '../../internal-event/domain/internal-event';
+import { CMI_DEPARTMENT_CODE, CREATIVE_DESIGN_BIRO } from '../../design/domain/design';
 import { SSD_DEPARTMENT_CODE } from '../../donation/domain/donation';
 import { EDD_DEPARTMENT_CODE } from '../../merch/domain/merch';
 import { SRD_DEPARTMENT_CODE } from '../../program/domain/program';
@@ -113,6 +114,14 @@ const usesServices = (actor: Actor) =>
 
 /** "Fungsionaris <DEPT>": any active member of the department with that code. */
 const worksIn = (actor: Actor, code: string) => actor.membership?.departmentCode === code;
+
+/**
+ * US-23 (decided by the user): biro-level CMI work goes to that biro's members, and to the Kadep/Sekdep CMI who
+ * lead every biro of the department.
+ */
+const worksInCmiBiro = (actor: Actor, biroCode: string) =>
+  actor.membership?.departmentCode === CMI_DEPARTMENT_CODE &&
+  (actor.membership.biroCode === biroCode || actor.membership.roleGroup === 'DEPT_LEAD');
 
 /** G9: nobody reviews or approves a document they authored. */
 const isAuthor = (actor: Actor, scope: Scope) => actor.userId === scope.authorId;
@@ -308,6 +317,19 @@ const RULES = {
   /** US-19.4: only the Kadep/Sekdep of EDD records profit deposits to the HMTC treasury. */
   'merch:deposit': (actor: Actor) =>
     worksIn(actor, EDD_DEPARTMENT_CODE) && actor.membership?.roleGroup === 'DEPT_LEAD',
+
+  /** US-23.1: the proker's PIC, its biro leads (Kabiro/Kawakabiro) or the Kadep/Sekdep ask CMI for a design. */
+  'design:request': (actor: Actor, scope: Scope) =>
+    !!scope.periodActive && runsProker(actor.membership, scope),
+
+  /** US-23.2: Biro Creative Design (and the Kadep/Sekdep CMI) accepts, assigns, designs and uploads. */
+  'design:process': (actor: Actor) => worksInCmiBiro(actor, CREATIVE_DESIGN_BIRO),
+
+  /** US-23.1: a proker's design requests are read by its department, Biro Creative Design and BPH. */
+  'design:view': (actor: Actor, scope: Scope) =>
+    worksInCmiBiro(actor, CREATIVE_DESIGN_BIRO) ||
+    BPH_GROUPS.includes(actor.membership?.roleGroup ?? '') ||
+    (!!actor.membership && actor.membership.departmentId === scope.departmentId),
 
   /** US-22.2, 22.5: Mahasiswa TC (and functionaries) donate and read the transparency report. */
   'donation:view': usesServices,
