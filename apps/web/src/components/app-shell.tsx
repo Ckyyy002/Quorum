@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarDays,
   CalendarRange,
+  Palette,
   PartyPopper,
   ClipboardList,
   FileText,
@@ -130,6 +131,7 @@ export function AppShell() {
             <NavItem to="/arsip" icon={Archive} label="Arsip" />
           )}
           {seesRelations(user) && <NavItem to="/relasi" icon={Handshake} label="Relasi" />}
+          {user.membership && <NavItem to="/desain" icon={Palette} label="Desain CMI" />}
         </NavGroup>
         {(user.isMahasiswaTc || user.isAdmin) && (
           <NavGroup title="LAYANAN">
