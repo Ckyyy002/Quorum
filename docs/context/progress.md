@@ -39,11 +39,15 @@
 | US-20 IA internal events | Done (PR #82) | 20.1–20.3 API + web; not yet clicked through in a browser |
 | US-21 EA relations | Done (PR #83) | 21.1–21.4 API + web; clicked through: partner, collaboration (ending soon, status), request from the proker page as Kadep; EA status moves through the API with both emails in Mailpit |
 | US-13 SPJ & RAB | Done (PR #65) | 13.1 + 13.2 API + web. Clicked through: RAB, LPJ draft with comparison; SPJ verify not clicked (no past event in dev data) |
-| US-12 Audit log | Built (`feat/QRM-12-01-audit-log`, PR open) | 12.1 API + web; not yet clicked through in a browser |
-| US-11 Real-time board | Next (Socket.IO, decided by the user) | — |
+| US-12 Audit log | Done (PR #92) | 12.1 API + web; not yet clicked through in a browser |
+| US-11 Real-time board | Built (`feat/QRM-11-01-realtime-board`, PR open) | 11.1 API + web; handshake checked through the Vite proxy, two browsers not yet clicked side by side |
 
 ## Done
-- US-12.1 (`feat/QRM-12-01-audit-log`): `AuditModule`; migration `audit_log` (AuditLog, enum AuditEntity);
+- US-11.1 (`feat/QRM-11-01-realtime-board`, ADR-0007): `RealtimeModule` + `BoardGateway` (`/board`, `@Public()`,
+  JWT verified in `handleConnection`, `join` checked with `proker:view`, room `proker:<id>`); `TaskChanged` event from
+  `TaskService` (proker tasks only). Web: `features/task/use-live-board.ts` (refetch on join and on `task.changed`,
+  refresh + reconnect on `unauthorized`), `getAccessToken()` in `lib/api.ts`, Vite proxy `/socket.io` with `ws: true`.
+- US-12.1 (PR #92): `AuditModule`; migration `audit_log` (AuditLog, enum AuditEntity);
   `common/audit.events.ts` (`AuditRecorded`); `audit/domain/audit.ts` (`changes`: only changed fields, bookkeeping
   columns dropped, dates as ISO); `snapshot(id)` on the proker, task and document repositories; rule `audit:view`;
   `TaskService.remove` now takes the actor. Web: `/audit` (`features/audit`, menu "Log audit" for BPH + Admin).
@@ -285,7 +289,7 @@
   mockups in a private Claude canvas linked there.
 
 ## Current coverage
-- api (Jest, unit + e2e, 969 tests): statements 99.42%, branches 87.81% (reported, not enforced), functions 99.87%, lines 99.84%.
+- api (Jest, unit + e2e, 974 tests): statements 99.42%, branches 87.78% (reported, not enforced), functions 99.88%, lines 99.84%.
   Uncovered lines are defensive branches (non-unique DB errors, rows deleted between guard and query) and the
   admin upsert used only by the seed.
 
@@ -452,6 +456,9 @@
   sub-values, the overall score the mean of the scored aspects, rounded to 2 decimals; a 1-on-1 day may not be in the
   future and is recorded with the recording Personalia member as PIC; reports send no email yet (24.7).
 - US-11/12 (decided by the user): US-11 uses Socket.IO; US-12 audits proker, tasks and documents, read by BPH + Admin.
+- US-11.1 (chosen, tell the user if wrong): the socket carries only `{taskId, action}` and the board refetches over
+  REST; every functionary who may open the proker (`proker:view`) may join its board, a Guest may not; evidence uploads
+  are not broadcast; one API process (no Socket.IO adapter).
 - US-12.1 (chosen, tell the user if wrong): audited writes are proker create/update/PIC assign/status/delete, task
   create/update/status/delete and document create/update plus every workflow move (action = the workflow action, the
   return note in `after`); checklist, committee, evaluation, RAB/SPJ, evidence and meeting next-action tasks are not
@@ -483,6 +490,8 @@
 - Prisma 7 driver adapter, TypeScript ~6.0 ([ADR-0002](../adr/0002-toolchain-esm-vitest-prisma7.md)).
 - Jest on a CommonJS API, with `--experimental-vm-modules` because NestJS 12 is ESM-only; Node >= 24.9;
   branches coverage reported but not enforced ([ADR-0003](../adr/0003-jest-for-fp-compliance.md)).
-- Redis removed from the stack: nothing needs it (events are in-process, reminders use @nestjs/schedule).
+- Redis removed from the stack: nothing needs it (events are in-process, reminders use @nestjs/schedule, the live
+  board runs in one process).
+- Socket.IO added for US-11 ([ADR-0007](../adr/0007-socketio-live-board.md)).
 - ERD as Mermaid (`prisma-markdown` → `docs/erd.md`) instead of `docs/erd.png`.
 - #3 closed with US-2.7/2.8 web pages pending; they were built in US-3 PR 3.

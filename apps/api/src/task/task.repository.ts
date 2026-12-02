@@ -54,6 +54,7 @@ export class TaskRepository {
         assigneeMembershipId: true,
         evidenceUrl: true,
         evidenceFileId: true,
+        prokerId: true,
         proker: { select: { departmentId: true } },
       },
     });

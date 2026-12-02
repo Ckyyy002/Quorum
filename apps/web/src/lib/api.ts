@@ -8,6 +8,9 @@ export const api = axios.create({ baseURL: '/api/v1', withCredentials: true });
 let accessToken: string | null = null;
 let onSessionExpired: () => void = () => {};
 
+/** US-11: the live board sends the same in-memory token in its Socket.IO handshake. */
+export const getAccessToken = (): string | null => accessToken;
+
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }

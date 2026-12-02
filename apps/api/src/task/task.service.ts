@@ -14,7 +14,7 @@ import type {
   MyTasksQueryDto,
   UpdateTaskDto,
 } from './dto/task.dto';
-import { TaskAssigned } from './task.events';
+import { TaskAssigned, TaskChanged } from './task.events';
 import { TaskRepository } from './task.repository';
 
 /** Every response carries `isOverdue`, computed now rather than stored (US-4.5 AC2). */
@@ -85,6 +85,7 @@ export class TaskService {
     });
     this.events.emit(TaskAssigned.event, new TaskAssigned(task.id, dto.assigneeMembershipId));
     await this.audit(userId, task.id, 'CREATE', null);
+    this.events.emit(TaskChanged.event, new TaskChanged(prokerId, task.id, 'CREATE'));
     return withOverdue(task, new Date());
   }
 
@@ -106,6 +107,7 @@ export class TaskService {
     });
     if (newAssignee) this.events.emit(TaskAssigned.event, new TaskAssigned(id, newAssignee));
     await this.audit(userId, id, 'UPDATE', before);
+    this.changed(current.prokerId, id, 'UPDATE');
     return withOverdue(task, new Date());
   }
 
@@ -118,6 +120,7 @@ export class TaskService {
       AuditRecorded.event,
       new AuditRecorded(userId, 'TASK', id, 'DELETE', before, null),
     );
+    this.changed(current.prokerId, id, 'DELETE');
     await this.uploads.remove(current.evidenceFileId);
   }
 
@@ -168,6 +171,7 @@ export class TaskService {
       updatedById: userId,
     });
     await this.audit(userId, id, 'STATUS', before);
+    this.changed(current.prokerId, id, 'STATUS');
     return withOverdue(task, new Date());
   }
 
@@ -187,6 +191,11 @@ export class TaskService {
       throw new BadRequestException('deadline must not be in the past');
     }
     return deadline;
+  }
+
+  /** US-11.1: meeting next-action tasks have no proker board, so only proker tasks are broadcast. */
+  private changed(prokerId: string | null, taskId: string, action: TaskChanged['action']) {
+    if (prokerId) this.events.emit(TaskChanged.event, new TaskChanged(prokerId, taskId, action));
   }
 
   /** US-12.1: emits the change from `before` to the row as it is now. */

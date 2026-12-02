@@ -9,3 +9,16 @@ export class TaskAssigned {
     readonly assigneeMembershipId: string,
   ) {}
 }
+
+/**
+ * US-11.1: a proker's board changed. The realtime module tells every client viewing that proker to refetch; the
+ * task module never imports the gateway (architecture rule 4).
+ */
+export class TaskChanged {
+  static readonly event = 'task.changed';
+  constructor(
+    readonly prokerId: string,
+    readonly taskId: string,
+    readonly action: 'CREATE' | 'UPDATE' | 'STATUS' | 'DELETE',
+  ) {}
+}
