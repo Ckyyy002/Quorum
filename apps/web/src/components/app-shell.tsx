@@ -108,7 +108,7 @@ export function AppShell() {
     <div className="flex min-h-svh flex-col md:flex-row">
       <nav
         aria-label="Menu utama"
-        className="flex shrink-0 flex-col gap-6 bg-navy px-3.5 py-5 text-[#fdfaf0] md:sticky md:top-0 md:h-svh md:w-62"
+        className="flex shrink-0 flex-col gap-6 bg-navy px-3.5 py-5 text-[#fdfaf0] md:sticky md:top-0 md:h-svh md:w-62 md:overflow-y-auto"
       >
         <div className="flex items-center gap-2.5 px-2">
           <img src="/logo-on-dark.svg" alt="" className="size-9" />
