@@ -35,7 +35,7 @@ export function ProgramsPage() {
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Program pengembangan</h1>
+          <h2 className="text-2xl font-bold tracking-tight">Program pengembangan</h2>
           <p className="text-muted-foreground">
             Pelatihan dan kelas dari Departemen SRD. Lulus dengan memenuhi batas kehadiran.
           </p>

@@ -1,17 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AspirationPage } from '@/features/aspiration/aspiration-page';
 import { AspirationsPage } from '@/features/aspiration/aspirations-page';
 import { CommunitiesPage } from '@/features/community/communities-page';
 import { CommunityEventPage, CommunityPage } from '@/features/community/community-page';
 import { CompetitionPage } from '@/features/competition/competition-page';
 import { InternalEventPage } from '@/features/internal-event/internal-event-page';
-import {
-  InternalEventCheckInPage,
-  InternalEventsPage,
-} from '@/features/internal-event/internal-events-page';
+import { InternalEventCheckInPage } from '@/features/internal-event/internal-events-page';
 import { MerchPage } from '@/features/merch/merch-page';
 import { MerchReportPage } from '@/features/merch/merch-report-page';
 import { ProductPage } from '@/features/merch/product-page';
@@ -26,7 +23,8 @@ import { AuditPage } from '@/features/audit/audit-page';
 import { DonationsPage } from '@/features/donation/donations-page';
 import { DrivePage } from '@/features/donation/drive-page';
 import { ProgramPage } from '@/features/program/program-page';
-import { ProgramsPage, SessionCheckInPage } from '@/features/program/programs-page';
+import { SessionCheckInPage } from '@/features/program/programs-page';
+import { KegiatanPage } from '@/features/kegiatan/kegiatan-page';
 import { RelationsPage } from '@/features/relations/relations-page';
 import { HomePage } from '@/features/dashboard/home-page';
 import { AuthProvider } from '@/features/auth/auth-provider';
@@ -102,7 +100,11 @@ const router = createBrowserRouter([
           { path: '/audit', element: <AuditPage /> },
           { path: '/donasi', element: <DonationsPage /> },
           { path: '/donasi/:id', element: <DrivePage /> },
-          { path: '/program', element: <ProgramsPage /> },
+          { path: '/kegiatan', element: <KegiatanPage kind="all" /> },
+          { path: '/kegiatan/program', element: <KegiatanPage kind="program" /> },
+          { path: '/kegiatan/acara', element: <KegiatanPage kind="acara" /> },
+          // Old list URLs, still used by the home cards and the detail pages' back links.
+          { path: '/program', element: <Navigate to="/kegiatan/program" replace /> },
           { path: '/program/:id', element: <ProgramPage /> },
           { path: '/program/sesi/:id/hadir', element: <SessionCheckInPage /> },
           { path: '/lomba', element: <CompetitionsPage /> },
@@ -110,7 +112,7 @@ const router = createBrowserRouter([
           { path: '/komunitas', element: <CommunitiesPage /> },
           { path: '/komunitas/:id', element: <CommunityPage /> },
           { path: '/komunitas/acara/:id', element: <CommunityEventPage /> },
-          { path: '/acara', element: <InternalEventsPage /> },
+          { path: '/acara', element: <Navigate to="/kegiatan/acara" replace /> },
           { path: '/acara/:id', element: <InternalEventPage /> },
           { path: '/acara/:id/hadir', element: <InternalEventCheckInPage /> },
           { path: '/merch', element: <MerchPage /> },

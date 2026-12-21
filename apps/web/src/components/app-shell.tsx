@@ -9,7 +9,6 @@ import {
   CalendarClock,
   ClipboardCheck,
   ScrollText,
-  PartyPopper,
   ClipboardList,
   FileText,
   GanttChart,
@@ -156,10 +155,9 @@ export function AppShell() {
         {(user.isMahasiswaTc || user.isAdmin) && (
           <NavGroup title="LAYANAN">
             <NavItem to="/aspirasi" icon={Megaphone} label="Aspirasi" />
-            <NavItem to="/program" icon={GraduationCap} label="Program SRD" />
+            <NavItem to="/kegiatan" icon={GraduationCap} label="Proker HMTC" />
             <NavItem to="/lomba" icon={Trophy} label="Info lomba" />
             <NavItem to="/komunitas" icon={UsersRound} label="Komunitas" />
-            <NavItem to="/acara" icon={PartyPopper} label="Acara internal" />
             <NavItem to="/merch" icon={Shirt} label="Merch" />
             <NavItem to="/donasi" icon={HandHeart} label="Galang dana" />
           </NavGroup>
