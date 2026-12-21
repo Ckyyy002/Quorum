@@ -33,7 +33,7 @@ import { seesPublications } from '@/features/design/publication-api';
 import { isPersonalia, readsReports } from '@/features/personalia/personalia-api';
 import { seesAudit } from '@/features/audit/audit-api';
 import type { ReactNode } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import type { MyMembership } from '@/features/auth/auth-api';
 import { useAuth } from '@/features/auth/auth-context';
 import { POSITION_LABEL, type Position } from '@/features/org/positions';
@@ -92,6 +92,7 @@ function myUnit(m: MyMembership | null): { to: string; label: string } | null {
 /** Sidebar + header for every signed-in screen. Menus follow `/me` (US-2.6 AC2); the API still checks. */
 export function AppShell() {
   const { state, logout } = useAuth();
+  const navigate = useNavigate();
   if (state.status !== 'authenticated') return null;
   const { user } = state;
   const position = user.membership?.position as Position | undefined;
@@ -175,7 +176,11 @@ export function AppShell() {
         <div className="mt-auto border-t border-white/10 pt-3">
           <button
             type="button"
-            onClick={() => void logout()}
+            onClick={() =>
+              // Replace the /login entry RequireAuth makes, which remembers this page: the next user to
+              // log in must start at the home page, not on a screen of the previous user.
+              void logout().then(() => navigate('/login', { replace: true }))
+            }
             className={itemClass({ isActive: false }) + ' w-full'}
           >
             <LogOut className="size-[18px]" aria-hidden="true" />
