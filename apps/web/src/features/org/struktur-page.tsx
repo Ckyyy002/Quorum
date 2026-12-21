@@ -152,6 +152,13 @@ function StructureTree(props: {
   selectedId: string | undefined;
   onSelect: (panel: Panel) => void;
 }) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const toggle = (id: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   return (
     <section
       aria-label="Pohon struktur"
@@ -167,44 +174,59 @@ function StructureTree(props: {
       </div>
       {props.structure.kesekjenan.map((k) => (
         <div key={k.id} className="flex flex-col gap-0.5">
-          <button
-            type="button"
-            aria-current={props.selectedId === k.id ? 'true' : undefined}
-            onClick={() => props.onSelect({ kind: 'kesekjenan', id: k.id })}
-            className={cn(
-              'flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 text-left font-semibold hover:bg-accent',
-              props.selectedId === k.id && 'bg-accent shadow-[inset_3px_0_0_var(--primary)]',
-            )}
-          >
-            <ChevronDown className="size-4" aria-hidden="true" />
-            {k.name}
-            <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
-              {k.code}
-            </span>
-          </button>
-          {k.departments.map((d) => (
-            <div key={d.id} className="flex flex-col">
-              <button
-                type="button"
-                aria-current={props.selectedId === d.id ? 'true' : undefined}
-                onClick={() => props.onSelect({ kind: 'department', id: d.id })}
-                className={cn(
-                  'flex min-h-9 items-center gap-2 rounded-lg py-1.5 pr-2 pl-8 text-left font-semibold hover:bg-accent',
-                  props.selectedId === d.id && 'bg-accent shadow-[inset_3px_0_0_var(--primary)]',
-                )}
-              >
-                {d.name}
-                <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
-                  {d.code}
-                </span>
-              </button>
-              {d.biros.map((b) => (
-                <span key={b.id} className="py-1 pr-2 pl-14 text-muted-foreground">
-                  {b.name}
-                </span>
-              ))}
-            </div>
-          ))}
+          <div className="flex items-center gap-1">
+            {/* A sibling of the row button, not inside it: nested buttons are invalid HTML. */}
+            <button
+              type="button"
+              aria-expanded={!collapsed.has(k.id)}
+              aria-label={`${collapsed.has(k.id) ? 'Buka' : 'Tutup'} ${k.name}`}
+              onClick={() => toggle(k.id)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-accent"
+            >
+              <ChevronDown
+                className={cn('size-4 transition-transform', collapsed.has(k.id) && '-rotate-90')}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              aria-current={props.selectedId === k.id ? 'true' : undefined}
+              onClick={() => props.onSelect({ kind: 'kesekjenan', id: k.id })}
+              className={cn(
+                'flex min-h-9 flex-1 items-center gap-2 rounded-lg px-2 py-1 text-left font-semibold hover:bg-accent',
+                props.selectedId === k.id && 'bg-accent shadow-[inset_3px_0_0_var(--primary)]',
+              )}
+            >
+              {k.name}
+              <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
+                {k.code}
+              </span>
+            </button>
+          </div>
+          {!collapsed.has(k.id) &&
+            k.departments.map((d) => (
+              <div key={d.id} className="flex flex-col">
+                <button
+                  type="button"
+                  aria-current={props.selectedId === d.id ? 'true' : undefined}
+                  onClick={() => props.onSelect({ kind: 'department', id: d.id })}
+                  className={cn(
+                    'flex min-h-9 items-center gap-2 rounded-lg py-1.5 pr-2 pl-8 text-left font-semibold hover:bg-accent',
+                    props.selectedId === d.id && 'bg-accent shadow-[inset_3px_0_0_var(--primary)]',
+                  )}
+                >
+                  {d.name}
+                  <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
+                    {d.code}
+                  </span>
+                </button>
+                {d.biros.map((b) => (
+                  <span key={b.id} className="py-1 pr-2 pl-14 text-muted-foreground">
+                    {b.name}
+                  </span>
+                ))}
+              </div>
+            ))}
         </div>
       ))}
       <button

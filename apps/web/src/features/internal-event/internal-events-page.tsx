@@ -29,7 +29,7 @@ export function InternalEventsPage() {
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Acara internal</h1>
+          <h2 className="text-2xl font-bold tracking-tight">Acara internal</h2>
           <p className="text-muted-foreground">
             Acara Departemen IA untuk fungsionaris dan mahasiswa TC. Daftar di sini, presensi dengan
             QR.
