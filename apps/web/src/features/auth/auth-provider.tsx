@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       // Forget the session locally even if the request failed; the cookie expires on its own.
       setAccessToken(null);
-      setState({ status: 'anonymous' });
+      setState({ status: 'anonymous', loggedOut: true });
     }
   }, []);
 

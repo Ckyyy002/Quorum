@@ -16,7 +16,9 @@ export function RequireAuth() {
   const location = useLocation();
   if (state.status === 'loading') return <FullPageSpinner />;
   if (state.status === 'anonymous')
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return (
+      <Navigate to="/login" replace state={state.loggedOut ? undefined : { from: location }} />
+    );
   return <Outlet />;
 }
 
